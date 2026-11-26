@@ -1790,6 +1790,11 @@ Set \fBprocess.title\fR on startup.
 Specify an alternative default TLS cipher list. Requires Node.js to be built
 with crypto support (default).
 .
+.It Fl -tls-crl-check Ns = Ns Ar mode
+Check peer certificates against the CRLs in the default certificate store.
+\fBmode\fR is 'leaf' (check the peer certificate only) or 'chain' (check every
+certificate in the chain except the trust anchor).
+.
 .It Fl -tls-keylog Ns = Ns Ar file
 Log TLS key material to a file. The key material is in NSS \fBSSLKEYLOGFILE\fR
 format and can be used by software (such as Wireshark) to decrypt the TLS
@@ -2525,6 +2530,8 @@ one is included in the list below.
 \fB--title\fR
 .It
 \fB--tls-cipher-list\fR
+.It
+\fB--tls-crl-check\fR
 .It
 \fB--tls-keylog\fR
 .It

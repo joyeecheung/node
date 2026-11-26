@@ -1043,10 +1043,41 @@ void StartLoadingCertificatesOffThread(
 // 8. If users have reset the root cert store by calling
 //    tls.setDefaultCACertificates(), the store will be populated with
 //    the certificates provided by users.
+// 9. --tls-crl-check turns on CRL checking for the store regardless of
+//    where its certificates come from. CRLs are only ever looked up from
+//    the OpenSSL default paths registered by --use-openssl-ca, so with any
+//    other source of certificates the flag fails closed unless the
+//    application supplies CRLs itself.
 // TODO(joyeecheung): maybe these rules need a bit of consolidation?
 X509_STORE* NewRootCertStore(Environment* env) {
   X509_STORE* store = X509_STORE_new();
   CHECK_NOT_NULL(store);
+
+  bool use_system_ca = false;
+  bool ssl_openssl_cert_store = false;
+  std::string tls_crl_check;
+  {
+    Mutex::ScopedLock cli_lock(node::per_process::cli_options_mutex);
+    ssl_openssl_cert_store = per_process::cli_options->ssl_openssl_cert_store;
+    const EnvironmentOptions* env_options = nullptr;
+    if (env != nullptr) {
+      env_options = env->options().get();
+    } else if (per_process::cli_options->per_isolate != nullptr) {
+      env_options = per_process::cli_options->per_isolate->per_env.get();
+    }
+    if (env_options != nullptr) {
+      use_system_ca = env_options->use_system_ca;
+      tls_crl_check = env_options->tls_crl_check;
+    }
+  }
+
+  if (tls_crl_check == "leaf") {
+    CHECK_EQ(1, X509_STORE_set_flags(store, X509_V_FLAG_CRL_CHECK));
+  } else if (tls_crl_check == "chain") {
+    CHECK_EQ(1,
+             X509_STORE_set_flags(
+                 store, X509_V_FLAG_CRL_CHECK | X509_V_FLAG_CRL_CHECK_ALL));
+  }
 
   // If the root cert store is already reset by users through
   // tls.setDefaultCACertificates(), just create a copy from the
@@ -1068,19 +1099,6 @@ X509_STORE* NewRootCertStore(Environment* env) {
   }
 #endif
 
-  bool use_system_ca = false;
-  bool ssl_openssl_cert_store = false;
-  {
-    Mutex::ScopedLock cli_lock(node::per_process::cli_options_mutex);
-    ssl_openssl_cert_store = per_process::cli_options->ssl_openssl_cert_store;
-    if (env != nullptr) {
-      use_system_ca = env->options()->use_system_ca;
-    } else if (per_process::cli_options->per_isolate != nullptr &&
-               per_process::cli_options->per_isolate->per_env != nullptr) {
-      use_system_ca =
-          per_process::cli_options->per_isolate->per_env->use_system_ca;
-    }
-  }
   if (ssl_openssl_cert_store) {
     CHECK_EQ(1, X509_STORE_set_default_paths(store));
   } else {

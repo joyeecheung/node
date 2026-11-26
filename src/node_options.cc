@@ -359,6 +359,11 @@ void EnvironmentOptions::CheckOptions(std::vector<std::string>* errors,
     errors->push_back("either --use-openssl-ca or --use-system-ca can be "
                       "used, not both");
   }
+
+  if (!tls_crl_check.empty() && tls_crl_check != "leaf" &&
+      tls_crl_check != "chain") {
+    errors->push_back("invalid value for --tls-crl-check");
+  }
 #endif  // HAVE_OPENSSL
 
   if (heap_snapshot_near_heap_limit < 0) {
@@ -1508,6 +1513,13 @@ EnvironmentOptionsParser::EnvironmentOptionsParser() {
 
   AddOption("--napi-modules", "", NoOp{}, kAllowedInEnvvar);
 
+  AddOption("--tls-crl-check",
+            "check peer certificates against the CRLs in the default "
+            "certificate store. Options are 'leaf' (check the peer "
+            "certificate only) and 'chain' (check every certificate in the "
+            "chain except the trust anchor)",
+            &EnvironmentOptions::tls_crl_check,
+            kAllowedInEnvvar);
   AddOption("--tls-keylog",
             "log TLS decryption keys to named file for traffic analysis",
             &EnvironmentOptions::tls_keylog,

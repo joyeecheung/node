@@ -3580,6 +3580,32 @@ added: v4.0.0
 Specify an alternative default TLS cipher list. Requires Node.js to be built
 with crypto support (default).
 
+### `--tls-crl-check=mode`
+
+<!-- YAML
+added: REPLACEME
+-->
+
+Check peer certificates against the certificate revocation lists (CRLs) in the
+default certificate store during TLS handshakes. `mode` is one of:
+
+* `leaf`: check only the peer certificate.
+* `chain`: check every certificate in the chain except the trust anchor.
+
+Verification fails with `UNABLE_TO_GET_CRL` when no CRL is available for an
+issuer that must be checked, so this option is only useful when CRLs are
+provided. With `--use-openssl-ca`, OpenSSL loads CRLs from `SSL_CERT_FILE` and
+looks them up on demand in `SSL_CERT_DIR`, where they are stored as
+`<hash>.r<N>` files in the layout produced by `openssl rehash`. A new CRL file
+with a higher suffix is picked up by a running process, but a CRL rewritten in
+place is not, and a CRL that passes its next update time causes
+`CRL_HAS_EXPIRED` until a newer one is added or the process restarts.
+
+With `--use-bundled-ca` or `--use-system-ca`, no CRLs are loaded from the
+system, so the option only takes effect together with the `crl` option of
+[`tls.createSecureContext()`][]. The option has no effect on contexts that
+specify their own `ca`, which never use the default certificate store.
+
 ### `--tls-keylog=file`
 
 <!-- YAML
@@ -4788,6 +4814,9 @@ If `--use-openssl-ca` is enabled, or if `--use-system-ca` is enabled on
 platforms other than macOS and Windows, this overrides and sets OpenSSL's directory
 containing trusted certificates.
 
+When [`--tls-crl-check`][] is set together with `--use-openssl-ca`, CRLs stored
+in this directory as `<hash>.r<N>` files are used to check peer certificates.
+
 Be aware that unless the child environment is explicitly set, this environment
 variable will be inherited by any child processes, and if they use OpenSSL, it
 may cause them to trust the same CAs as node.
@@ -4801,6 +4830,9 @@ added: v7.7.0
 If `--use-openssl-ca` is enabled, or if `--use-system-ca` is enabled on
 platforms other than macOS and Windows, this overrides and sets OpenSSL's file
 containing trusted certificates.
+
+When [`--tls-crl-check`][] is set together with `--use-openssl-ca`, CRLs
+contained in this file are used to check peer certificates.
 
 Be aware that unless the child environment is explicitly set, this environment
 variable will be inherited by any child processes, and if they use OpenSSL, it
@@ -5030,6 +5062,7 @@ node --stack-trace-limit=12 -p -e "Error.stackTraceLimit" # prints 12
 [`--redirect-warnings`]: #--redirect-warningsfile
 [`--report-on-process-timeout`]: #--report-on-process-timeout
 [`--require`]: #-r---require-module
+[`--tls-crl-check`]: #--tls-crl-checkmode
 [`--use-env-proxy`]: #--use-env-proxy
 [`--use-system-ca`]: #--use-system-ca
 [`--watch`]: #--watch
@@ -5068,6 +5101,7 @@ node --stack-trace-limit=12 -p -e "Error.stackTraceLimit" # prints 12
 [`session.connectToMainThread()`]: inspector.md#sessionconnecttomainthread
 [`tls.DEFAULT_MAX_VERSION`]: tls.md#tlsdefault_max_version
 [`tls.DEFAULT_MIN_VERSION`]: tls.md#tlsdefault_min_version
+[`tls.createSecureContext()`]: tls.md#tlscreatesecurecontextoptions
 [`unhandledRejection`]: process.md#event-unhandledrejection
 [`v8.startupSnapshot.addDeserializeCallback()`]: v8.md#v8startupsnapshotadddeserializecallbackcallback-data
 [`v8.startupSnapshot.setDeserializeMainFunction()`]: v8.md#v8startupsnapshotsetdeserializemainfunctioncallback-data

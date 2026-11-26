@@ -8,6 +8,9 @@ all: \
   ca2-cert.pem \
   ca2-crl.pem \
   ca2-crl-agent3.pem \
+  ca2-cert-crl-agent3-bundle.pem \
+  openssl-ca-dir-crl \
+  openssl-ca-dir-no-crl \
   ca3-cert.pem \
   ca4-cert.pem \
   ca5-cert.pem \
@@ -300,6 +303,24 @@ blocked-key-leaf-cert.pem: blocked-key-leaf-csr.pem ca1-cert.pem ca1-key.pem
 		-CAcreateserial \
 		-extfile blocked-key-leaf.cnf \
 		-out blocked-key-leaf-cert.pem
+
+#
+# ca2 and its CRL in the layouts OpenSSL's default lookups expect: a PEM
+# bundle for SSL_CERT_FILE and hashed directories for SSL_CERT_DIR, with and
+# without the CRL. Copies are used instead of the symlinks `openssl rehash`
+# would create so the fixtures work on every platform.
+#
+ca2-cert-crl-agent3-bundle.pem: ca2-cert.pem ca2-crl-agent3.pem
+	cat ca2-cert.pem ca2-crl-agent3.pem > $@
+
+openssl-ca-dir-crl: ca2-cert.pem ca2-crl-agent3.pem
+	mkdir -p $@
+	cp ca2-cert.pem $@/`openssl x509 -hash -noout -in ca2-cert.pem`.0
+	cp ca2-crl-agent3.pem $@/`openssl x509 -hash -noout -in ca2-cert.pem`.r0
+
+openssl-ca-dir-no-crl: ca2-cert.pem
+	mkdir -p $@
+	cp ca2-cert.pem $@/`openssl x509 -hash -noout -in ca2-cert.pem`.0
 
 #
 # Create Subordinate Certificate Authority: ca4 issued by ca2
