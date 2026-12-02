@@ -83,6 +83,79 @@ more of these reasons:
 3. They have a system wide configuration for the
    dependency that all applications should respect.
 
+## Dependency metadata
+
+`deps/dependencies.json` is the machine-readable inventory of the
+dependencies. It has one entry per dependency with:
+
+* `path`, `kind`, `description` and `upstream`.
+* `version`: how to read the vendored version from the tree, so that the
+  manifest does not go stale when an updater runs.
+* `update`: the mechanism and release channel the updater follows, the
+  script under `tools/dep_updaters`, and the workflow and job that run it.
+* `build`: whether the dependency is linked into the binary by default,
+  the `configure` option that enables or disables it, the `--shared-*`
+  option that links an external copy, the pkg-config modules `configure`
+  looks up for it, and the gyp variable the build files key on.
+
+It also covers the libraries vendored inside V8 under
+`deps/v8/third_party`, and the data and tooling that the dependency
+updaters keep current outside of `deps/`.
+
+`tools/dep_updaters/check-metadata.py` validates the manifest against the
+tree. It checks that every path, script, workflow and job id exists, that
+every directory under `deps/` and every updater script has an entry, that
+every `--shared-*` option in `configure.py` is listed by exactly one entry
+and vice versa, and that every `shared_flag` in the SBOM catalog matches a
+manifest entry. The `lint-deps-metadata` job of the Linters workflow runs it
+on every pull request. To print the vendored version of every entry:
+
+```bash
+tools/dep_updaters/check-metadata.py versions
+```
+
+## Adding a dependency
+
+A new dependency touches the following places. Copy an existing dependency
+of the same kind, for example `merve` for a small C++ library, and keep
+the vendored tree to the files that are needed for the build.
+
+1. Vendor the sources under `deps/<name>/`, add an update script
+   `tools/dep_updaters/update-<name>.sh` and a matrix entry for it in
+   `.github/workflows/tools.yml`, so that the weekly
+   [dependency-update-action][] keeps it current.
+2. Add the gyp build files:
+   * `deps/<name>/<name>.gyp` with a `static_library` target. Keep the
+     source list in a `variables` entry, so that the GN build can read it,
+     and export the include directories through `direct_dependent_settings`.
+   * declare `'node_shared_<name>%': 'false'` in the `variables` block of
+     `node.gyp`.
+   * add the dependency to `node.gypi`, guarded by
+     `node_shared_<name>=="false"` as shown in the next section, so that it
+     is only built when it is bundled.
+3. Add the GN build files, which only mirror the gyp files:
+   `deps/<name>/unofficial.gni` with a template that reads `<name>.gyp`
+   through `tools/gypi_to_gn.py`, `deps/<name>/BUILD.gn` that instantiates
+   the template, and `deps/<name>` in the dependency list of the top-level
+   `unofficial.gni`.
+4. If a shared library of the dependency exists, add the `configure`
+   options described in the next section, add `deps/<name>` to the list of
+   directories that `make tar` removes with `SKIP_SHARED_DEPS=1` in the
+   `Makefile`, add the library to `tools/nix/sharedLibDeps.nix` so that
+   the shared-library CI covers it, and add `deps/<name>/**` to the path
+   filters in `.github/workflows/test-shared.yml`.
+5. Add the license to `tools/license-builder.sh` and regenerate `LICENSE`
+   by running that script.
+6. Report the version in `process.versions` through `src/node_metadata.h`
+   and `src/node_metadata.cc`, update `test/parallel/test-process-versions.js`
+   and document the new key in `doc/api/process.md`.
+7. Add an entry to `DEP_CATALOG` in `tools/sbom/generate_sbom.py`, so
+   that the dependency appears in the generated SBOM.
+8. Add an entry to `deps/dependencies.json` and run
+   `tools/dep_updaters/check-metadata.py`.
+9. Add a section for the dependency to the list at the end of this
+   document.
+
 ## Supporting externalized dependencies with native code
 
 Support for externalized dependencies with native code for which a

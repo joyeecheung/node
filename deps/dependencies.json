@@ -1,0 +1,1162 @@
+{
+  "description": "Inventory of the third-party code Node.js builds and ships: where it lives, where it comes from, how it is updated and how a build can link an external copy instead. Validated by tools/dep_updaters/check-metadata.py.",
+  "fields": {
+    "path": "Location in this repository.",
+    "kind": "native, javascript, rust, data, internal, tool or test.",
+    "upstream": "Canonical upstream location.",
+    "version": "How to read the vendored version from the tree, null when upstream has no version. Types: package.json, define, defines (joined with dots), file, regex.",
+    "update": "The mechanism and channel the updater follows, the script, the workflow and its matrix job id.",
+    "build": "in_binary: linked into the node binary by default. optional: the configure flag that enables or disables it. shared: the configure flag that links an external copy instead. pkg_config: the pkg-config modules configure looks up. gyp_variable: the variable the gyp files key on."
+  },
+  "dependencies": {
+    "LIEF": {
+      "path": "deps/LIEF",
+      "kind": "native",
+      "description": "Executable format library used by --build-sea.",
+      "upstream": "https://github.com/lief-project/LIEF",
+      "version": {
+        "type": "defines",
+        "file": "deps/LIEF/include/LIEF/version.h",
+        "macros": [
+          "LIEF_VERSION_MAJOR",
+          "LIEF_VERSION_MINOR",
+          "LIEF_VERSION_PATCH"
+        ]
+      },
+      "update": {
+        "mechanism": "github-release-latest",
+        "channel": "latest",
+        "script": "tools/dep_updaters/update-lief.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "lief"
+      },
+      "build": {
+        "in_binary": true,
+        "optional": "--without-lief",
+        "shared": "--shared-lief",
+        "pkg_config": [
+          "LIEF"
+        ],
+        "gyp_variable": "node_shared_lief"
+      }
+    },
+    "acorn": {
+      "path": "deps/acorn/acorn",
+      "kind": "javascript",
+      "description": "JavaScript parser used by the REPL and the inspector.",
+      "upstream": "https://github.com/acornjs/acorn",
+      "version": {
+        "type": "package.json",
+        "file": "deps/acorn/acorn/package.json"
+      },
+      "update": {
+        "mechanism": "npm-dist-tag",
+        "channel": "latest",
+        "script": "tools/dep_updaters/update-acorn.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "acorn"
+      },
+      "build": {
+        "in_binary": true,
+        "optional": null,
+        "shared": null,
+        "pkg_config": null,
+        "gyp_variable": null
+      }
+    },
+    "acorn-walk": {
+      "path": "deps/acorn/acorn-walk",
+      "kind": "javascript",
+      "description": "ESTree AST walker for acorn.",
+      "upstream": "https://github.com/acornjs/acorn/tree/master/acorn-walk",
+      "version": {
+        "type": "package.json",
+        "file": "deps/acorn/acorn-walk/package.json"
+      },
+      "update": {
+        "mechanism": "npm-dist-tag",
+        "channel": "latest",
+        "script": "tools/dep_updaters/update-acorn-walk.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "acorn-walk"
+      },
+      "build": {
+        "in_binary": true,
+        "optional": null,
+        "shared": null,
+        "pkg_config": null,
+        "gyp_variable": null
+      }
+    },
+    "ada": {
+      "path": "deps/ada",
+      "kind": "native",
+      "description": "WHATWG URL parser.",
+      "upstream": "https://github.com/ada-url/ada",
+      "version": {
+        "type": "define",
+        "file": "deps/ada/ada.h",
+        "macro": "ADA_VERSION"
+      },
+      "update": {
+        "mechanism": "github-release-latest",
+        "channel": "latest",
+        "script": "tools/dep_updaters/update-ada.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "ada"
+      },
+      "build": {
+        "in_binary": true,
+        "optional": null,
+        "shared": "--shared-ada",
+        "pkg_config": [
+          "ada"
+        ],
+        "gyp_variable": "node_shared_ada"
+      }
+    },
+    "amaro": {
+      "path": "deps/amaro",
+      "kind": "javascript",
+      "description": "WebAssembly build of the SWC TypeScript stripper, used for type stripping.",
+      "upstream": "https://github.com/nodejs/amaro",
+      "version": {
+        "type": "package.json",
+        "file": "deps/amaro/package.json"
+      },
+      "update": {
+        "mechanism": "npm-dist-tag",
+        "channel": "latest",
+        "script": "tools/dep_updaters/update-amaro.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "amaro"
+      },
+      "build": {
+        "in_binary": true,
+        "optional": "--without-amaro",
+        "shared": "--shared-builtin-amaro/dist/internal-path",
+        "pkg_config": null,
+        "gyp_variable": "node_shared_builtin_amaro_dist_internal_path"
+      }
+    },
+    "brotli": {
+      "path": "deps/brotli",
+      "kind": "native",
+      "description": "Brotli compression.",
+      "upstream": "https://github.com/google/brotli",
+      "version": {
+        "type": "defines",
+        "file": "deps/brotli/c/common/version.h",
+        "macros": [
+          "BROTLI_VERSION_MAJOR",
+          "BROTLI_VERSION_MINOR",
+          "BROTLI_VERSION_PATCH"
+        ]
+      },
+      "update": {
+        "mechanism": "github-release-latest",
+        "channel": "latest",
+        "script": "tools/dep_updaters/update-brotli.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "brotli"
+      },
+      "build": {
+        "in_binary": true,
+        "optional": null,
+        "shared": "--shared-brotli",
+        "pkg_config": [
+          "libbrotlidec",
+          "libbrotlienc"
+        ],
+        "gyp_variable": "node_shared_brotli"
+      }
+    },
+    "cares": {
+      "path": "deps/cares",
+      "kind": "native",
+      "description": "Asynchronous DNS resolver (c-ares).",
+      "upstream": "https://github.com/c-ares/c-ares",
+      "version": {
+        "type": "define",
+        "file": "deps/cares/include/ares_version.h",
+        "macro": "ARES_VERSION_STR"
+      },
+      "update": {
+        "mechanism": "github-release-latest",
+        "channel": "latest",
+        "script": "tools/dep_updaters/update-c-ares.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "c-ares",
+        "notes": "Downloads the release tarball asset and verifies its signature with tools/dep_updaters/c-ares.kbx."
+      },
+      "build": {
+        "in_binary": true,
+        "optional": null,
+        "shared": "--shared-cares",
+        "pkg_config": [
+          "libcares"
+        ],
+        "gyp_variable": "node_shared_cares"
+      }
+    },
+    "corepack": {
+      "path": "deps/corepack",
+      "kind": "javascript",
+      "description": "Package manager shims, shipped in the tarball, not embedded in the binary.",
+      "upstream": "https://github.com/nodejs/corepack",
+      "version": {
+        "type": "package.json",
+        "file": "deps/corepack/package.json"
+      },
+      "update": {
+        "mechanism": "npm-dist-tag",
+        "channel": "latest",
+        "script": "Makefile (corepack-update)",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "corepack"
+      },
+      "build": {
+        "in_binary": false,
+        "optional": "--with-corepack",
+        "shared": null,
+        "pkg_config": null,
+        "gyp_variable": null
+      }
+    },
+    "crates": {
+      "path": "deps/crates",
+      "kind": "rust",
+      "description": "Vendored Rust crates for Temporal support: temporal_rs, its temporal_capi C bindings and their dependencies.",
+      "upstream": "https://github.com/boa-dev/temporal",
+      "version": {
+        "type": "regex",
+        "file": "deps/crates/Cargo.toml",
+        "regex": "\\[dependencies\\.temporal_rs\\]\\s*\\nversion = \"([^\"]+)\""
+      },
+      "update": {
+        "mechanism": "with-v8",
+        "channel": null,
+        "script": null,
+        "workflow": null,
+        "job": null,
+        "notes": "Updated together with V8 by node-core-utils, which regenerates Cargo.toml and Cargo.lock."
+      },
+      "build": {
+        "in_binary": true,
+        "optional": "--v8-disable-temporal-support",
+        "shared": "--shared-temporal_capi",
+        "pkg_config": [
+          "temporal_capi"
+        ],
+        "gyp_variable": "node_shared_temporal_capi"
+      }
+    },
+    "googletest": {
+      "path": "deps/googletest",
+      "kind": "test",
+      "description": "C++ test framework, used by cctest only.",
+      "upstream": "https://github.com/google/googletest",
+      "version": null,
+      "update": {
+        "mechanism": "git-head",
+        "channel": "main",
+        "script": "tools/dep_updaters/update-googletest.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "googletest"
+      },
+      "build": {
+        "in_binary": false,
+        "optional": null,
+        "shared": "--shared-gtest",
+        "pkg_config": [
+          "gtest_main",
+          "gtest"
+        ],
+        "gyp_variable": "node_shared_gtest"
+      }
+    },
+    "gyp-next": {
+      "path": "tools/gyp",
+      "kind": "tool",
+      "description": "GYP build file generator used by configure.",
+      "upstream": "https://github.com/nodejs/gyp-next",
+      "version": {
+        "type": "regex",
+        "file": "tools/gyp/pyproject.toml",
+        "regex": "version = \"([^\"]+)\""
+      },
+      "update": {
+        "mechanism": "github-release-latest",
+        "channel": "latest",
+        "script": "tools/dep_updaters/update-gyp-next.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "gyp-next"
+      },
+      "build": {
+        "in_binary": false,
+        "optional": null,
+        "shared": null,
+        "pkg_config": null,
+        "gyp_variable": null
+      }
+    },
+    "histogram": {
+      "path": "deps/histogram",
+      "kind": "native",
+      "description": "HdrHistogram C port.",
+      "upstream": "https://github.com/HdrHistogram/HdrHistogram_c",
+      "version": {
+        "type": "define",
+        "file": "deps/histogram/include/hdr/hdr_histogram_version.h",
+        "macro": "HDR_HISTOGRAM_VERSION"
+      },
+      "update": {
+        "mechanism": "github-release-latest",
+        "channel": "latest",
+        "script": "tools/dep_updaters/update-histogram.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "histogram"
+      },
+      "build": {
+        "in_binary": true,
+        "optional": null,
+        "shared": "--shared-hdr-histogram",
+        "pkg_config": [
+          "hdr_histogram"
+        ],
+        "gyp_variable": "node_shared_hdr_histogram"
+      }
+    },
+    "icu-small": {
+      "path": "deps/icu-small",
+      "kind": "native",
+      "description": "ICU, trimmed to the data Node.js ships. full-icu is the default build.",
+      "upstream": "https://github.com/unicode-org/icu",
+      "version": {
+        "type": "define",
+        "file": "deps/icu-small/source/common/unicode/uvernum.h",
+        "macro": "U_ICU_VERSION"
+      },
+      "update": {
+        "mechanism": "github-release-latest",
+        "channel": "latest",
+        "script": "tools/dep_updaters/update-icu.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "icu",
+        "notes": "Release candidates are marked as prereleases upstream and skipped. The tarball signature is verified with tools/dep_updaters/icu.kbx."
+      },
+      "build": {
+        "in_binary": true,
+        "optional": "--without-intl",
+        "shared": "--with-intl=system-icu",
+        "pkg_config": [
+          "icu-i18n"
+        ],
+        "gyp_variable": null
+      }
+    },
+    "inspector_protocol": {
+      "path": "deps/inspector_protocol",
+      "kind": "native",
+      "description": "Chromium inspector protocol code generator and the crdtp runtime library.",
+      "upstream": "https://chromium.googlesource.com/deps/inspector_protocol/",
+      "version": {
+        "type": "regex",
+        "file": "deps/inspector_protocol/README.node",
+        "regex": "Revision: ([0-9a-f]+)"
+      },
+      "update": {
+        "mechanism": "git-head",
+        "channel": "main",
+        "script": "tools/dep_updaters/update-inspector-protocol.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "inspector_protocol"
+      },
+      "build": {
+        "in_binary": true,
+        "optional": "--without-inspector",
+        "shared": null,
+        "pkg_config": null,
+        "gyp_variable": null
+      }
+    },
+    "libffi": {
+      "path": "deps/libffi",
+      "kind": "native",
+      "description": "Foreign function interface library for node:ffi.",
+      "upstream": "https://github.com/libffi/libffi",
+      "version": {
+        "type": "regex",
+        "file": "deps/libffi/configure.ac",
+        "regex": "AC_INIT\\(\\[libffi\\], *\\[([^\\]]+)\\]"
+      },
+      "update": {
+        "mechanism": "github-release-latest",
+        "channel": "latest",
+        "script": "tools/dep_updaters/update-libffi.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "libffi",
+        "notes": "Downloads the release tarball asset."
+      },
+      "build": {
+        "in_binary": true,
+        "optional": "--without-ffi",
+        "shared": "--shared-ffi",
+        "pkg_config": [
+          "libffi"
+        ],
+        "gyp_variable": "node_shared_ffi"
+      }
+    },
+    "llhttp": {
+      "path": "deps/llhttp",
+      "kind": "native",
+      "description": "HTTP/1 parser.",
+      "upstream": "https://github.com/nodejs/llhttp",
+      "version": {
+        "type": "defines",
+        "file": "deps/llhttp/include/llhttp.h",
+        "macros": [
+          "LLHTTP_VERSION_MAJOR",
+          "LLHTTP_VERSION_MINOR",
+          "LLHTTP_VERSION_PATCH"
+        ]
+      },
+      "update": {
+        "mechanism": "github-release-latest",
+        "channel": "latest",
+        "script": "tools/dep_updaters/update-llhttp.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "llhttp"
+      },
+      "build": {
+        "in_binary": true,
+        "optional": null,
+        "shared": "--shared-http-parser",
+        "pkg_config": [
+          "libllhttp"
+        ],
+        "gyp_variable": "node_shared_http_parser"
+      }
+    },
+    "merve": {
+      "path": "deps/merve",
+      "kind": "native",
+      "description": "CommonJS named export detection for the ESM loader.",
+      "upstream": "https://github.com/anonrig/merve",
+      "version": {
+        "type": "define",
+        "file": "deps/merve/merve.h",
+        "macro": "MERVE_VERSION"
+      },
+      "update": {
+        "mechanism": "github-release-latest",
+        "channel": "latest",
+        "script": "tools/dep_updaters/update-merve.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "merve"
+      },
+      "build": {
+        "in_binary": true,
+        "optional": null,
+        "shared": "--shared-merve",
+        "pkg_config": [
+          "merve"
+        ],
+        "gyp_variable": "node_shared_merve"
+      }
+    },
+    "nbytes": {
+      "path": "deps/nbytes",
+      "kind": "native",
+      "description": "Byte manipulation helpers extracted from Node.js.",
+      "upstream": "https://github.com/nodejs/nbytes",
+      "version": {
+        "type": "define",
+        "file": "deps/nbytes/include/nbytes.h",
+        "macro": "NBYTES_VERSION"
+      },
+      "update": {
+        "mechanism": "github-release-latest",
+        "channel": "latest",
+        "script": "tools/dep_updaters/update-nbytes.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "nbytes"
+      },
+      "build": {
+        "in_binary": true,
+        "optional": null,
+        "shared": "--shared-nbytes",
+        "pkg_config": [
+          "nbytes"
+        ],
+        "gyp_variable": "node_shared_nbytes"
+      }
+    },
+    "ncrypto": {
+      "path": "deps/ncrypto",
+      "kind": "internal",
+      "description": "Node.js owned abstraction over the OpenSSL APIs, kept under deps/ for reuse by other projects.",
+      "upstream": "https://github.com/nodejs/node/tree/HEAD/deps/ncrypto",
+      "version": null,
+      "update": {
+        "mechanism": "manual",
+        "channel": null,
+        "script": null,
+        "workflow": null,
+        "job": null,
+        "notes": "Changed through regular pull requests to this repository."
+      },
+      "build": {
+        "in_binary": true,
+        "optional": "--without-ssl",
+        "shared": null,
+        "pkg_config": null,
+        "gyp_variable": null
+      }
+    },
+    "nghttp2": {
+      "path": "deps/nghttp2",
+      "kind": "native",
+      "description": "HTTP/2 library.",
+      "upstream": "https://github.com/nghttp2/nghttp2",
+      "version": {
+        "type": "define",
+        "file": "deps/nghttp2/lib/includes/nghttp2/nghttp2ver.h",
+        "macro": "NGHTTP2_VERSION"
+      },
+      "update": {
+        "mechanism": "github-release-latest",
+        "channel": "latest",
+        "script": "tools/dep_updaters/update-nghttp2.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "nghttp2",
+        "notes": "Downloads the release tarball asset and verifies its signature with tools/dep_updaters/nghttp.kbx."
+      },
+      "build": {
+        "in_binary": true,
+        "optional": null,
+        "shared": "--shared-nghttp2",
+        "pkg_config": [
+          "libnghttp2"
+        ],
+        "gyp_variable": "node_shared_nghttp2"
+      }
+    },
+    "nghttp3": {
+      "path": "deps/ngtcp2/nghttp3",
+      "kind": "native",
+      "description": "HTTP/3 library, only built with --experimental-quic.",
+      "upstream": "https://github.com/ngtcp2/nghttp3",
+      "version": {
+        "type": "define",
+        "file": "deps/ngtcp2/nghttp3/lib/includes/nghttp3/version.h",
+        "macro": "NGHTTP3_VERSION"
+      },
+      "update": {
+        "mechanism": "github-releases-first",
+        "channel": "newest release, prereleases included",
+        "script": "tools/dep_updaters/update-nghttp3.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "nghttp3",
+        "notes": "Verifies the tarball signature with tools/dep_updaters/nghttp.kbx. Must be updated together with ngtcp2."
+      },
+      "build": {
+        "in_binary": true,
+        "optional": "--experimental-quic",
+        "shared": "--shared-nghttp3",
+        "pkg_config": [
+          "libnghttp3"
+        ],
+        "gyp_variable": "node_shared_nghttp3"
+      }
+    },
+    "ngtcp2": {
+      "path": "deps/ngtcp2/ngtcp2",
+      "kind": "native",
+      "description": "QUIC library, only built with --experimental-quic.",
+      "upstream": "https://github.com/ngtcp2/ngtcp2",
+      "version": {
+        "type": "define",
+        "file": "deps/ngtcp2/ngtcp2/lib/includes/ngtcp2/version.h",
+        "macro": "NGTCP2_VERSION"
+      },
+      "update": {
+        "mechanism": "github-releases-first",
+        "channel": "newest release, prereleases included",
+        "script": "tools/dep_updaters/update-ngtcp2.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "ngtcp2",
+        "notes": "Only the lib and crypto directories are vendored. Must be updated together with nghttp3."
+      },
+      "build": {
+        "in_binary": true,
+        "optional": "--experimental-quic",
+        "shared": "--shared-ngtcp2",
+        "pkg_config": [
+          "libngtcp2"
+        ],
+        "gyp_variable": "node_shared_ngtcp2"
+      }
+    },
+    "nixpkgs": {
+      "path": "tools/nix/pkgs.nix",
+      "kind": "tool",
+      "description": "nixpkgs pin for the Nix development shell and the shared-library CI.",
+      "upstream": "https://github.com/NixOS/nixpkgs",
+      "version": {
+        "type": "regex",
+        "file": "tools/nix/pkgs.nix",
+        "regex": "rev = \"([0-9a-f]+)\""
+      },
+      "update": {
+        "mechanism": "git-head",
+        "channel": "nixpkgs-unstable",
+        "script": "tools/dep_updaters/update-nixpkgs-pin.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "nixpkgs-unstable"
+      },
+      "build": {
+        "in_binary": false,
+        "optional": null,
+        "shared": null,
+        "pkg_config": null,
+        "gyp_variable": null
+      }
+    },
+    "npm": {
+      "path": "deps/npm",
+      "kind": "javascript",
+      "description": "npm CLI, shipped in the tarball, not embedded in the binary.",
+      "upstream": "https://github.com/npm/cli",
+      "version": {
+        "type": "package.json",
+        "file": "deps/npm/package.json"
+      },
+      "update": {
+        "mechanism": "external-bot",
+        "channel": "latest",
+        "script": "tools/dep_updaters/update-npm.sh",
+        "workflow": null,
+        "job": null,
+        "notes": "PRs are opened by the npm team from npm/cli (create-node-pr workflow). update-npm.sh is for manual updates and takes the version as argument."
+      },
+      "build": {
+        "in_binary": false,
+        "optional": "--without-npm",
+        "shared": null,
+        "pkg_config": null,
+        "gyp_variable": null
+      }
+    },
+    "openssl": {
+      "path": "deps/openssl",
+      "kind": "native",
+      "description": "OpenSSL, plus the pre-generated per-architecture configuration under deps/openssl/config.",
+      "upstream": "https://github.com/openssl/openssl",
+      "version": {
+        "type": "define",
+        "file": "deps/openssl/config/archs/linux-x86_64/asm/include/openssl/opensslv.h",
+        "macro": "OPENSSL_FULL_VERSION_STR"
+      },
+      "update": {
+        "mechanism": "github-tags",
+        "channel": "openssl-4.1.",
+        "script": "tools/dep_updaters/update-openssl.sh",
+        "workflow": ".github/workflows/update-openssl.yml",
+        "job": null,
+        "notes": "Tracks one hard-coded release series per branch, highest stable tag wins. Moving to a new series is a manual edit of the script. Release lines pin openssl-3.5."
+      },
+      "build": {
+        "in_binary": true,
+        "optional": "--without-ssl",
+        "shared": "--shared-openssl",
+        "pkg_config": [
+          "openssl"
+        ],
+        "gyp_variable": "node_shared_openssl"
+      }
+    },
+    "perfetto": {
+      "path": "deps/perfetto",
+      "kind": "native",
+      "description": "Perfetto tracing SDK, only built with --with-perfetto.",
+      "upstream": "https://github.com/google/perfetto",
+      "version": {
+        "type": "file",
+        "file": "deps/perfetto/VERSION"
+      },
+      "update": {
+        "mechanism": "github-release-latest",
+        "channel": "latest",
+        "script": "tools/dep_updaters/update-perfetto.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "perfetto"
+      },
+      "build": {
+        "in_binary": false,
+        "optional": "--with-perfetto",
+        "shared": "--shared-perfetto",
+        "pkg_config": [
+          "perfetto"
+        ],
+        "gyp_variable": "node_shared_perfetto"
+      }
+    },
+    "postject": {
+      "path": "deps/postject",
+      "kind": "native",
+      "description": "Header used to locate single executable application resources.",
+      "upstream": "https://github.com/nodejs/postject",
+      "version": {
+        "type": "package.json",
+        "file": "test/fixtures/postject-copy/node_modules/postject/package.json"
+      },
+      "update": {
+        "mechanism": "npm-dist-tag",
+        "channel": "latest",
+        "script": "tools/dep_updaters/update-postject.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "postject",
+        "notes": "The npm latest tag currently points at an alpha. Also updates the copy under test/fixtures/postject-copy."
+      },
+      "build": {
+        "in_binary": true,
+        "optional": null,
+        "shared": null,
+        "pkg_config": null,
+        "gyp_variable": null
+      }
+    },
+    "root-certificates": {
+      "path": "src/node_root_certs.h",
+      "kind": "data",
+      "description": "Mozilla root CA bundle.",
+      "upstream": "https://hg.mozilla.org/releases/mozilla-release/",
+      "version": null,
+      "update": {
+        "mechanism": "firefox-release",
+        "channel": "NSS version shipped by the newest Firefox release",
+        "script": "tools/dep_updaters/update-root-certs.mjs",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "root-certificates"
+      },
+      "build": {
+        "in_binary": true,
+        "optional": "--openssl-use-def-ca-store",
+        "shared": null,
+        "pkg_config": null,
+        "gyp_variable": null
+      }
+    },
+    "simdjson": {
+      "path": "deps/simdjson",
+      "kind": "native",
+      "description": "JSON parser.",
+      "upstream": "https://github.com/simdjson/simdjson",
+      "version": {
+        "type": "define",
+        "file": "deps/simdjson/simdjson.h",
+        "macro": "SIMDJSON_VERSION"
+      },
+      "update": {
+        "mechanism": "github-release-latest",
+        "channel": "latest",
+        "script": "tools/dep_updaters/update-simdjson.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "simdjson"
+      },
+      "build": {
+        "in_binary": true,
+        "optional": null,
+        "shared": "--shared-simdjson",
+        "pkg_config": [
+          "simdjson"
+        ],
+        "gyp_variable": "node_shared_simdjson"
+      }
+    },
+    "sqlite": {
+      "path": "deps/sqlite",
+      "kind": "native",
+      "description": "SQLite amalgamation for node:sqlite.",
+      "upstream": "https://sqlite.org/",
+      "version": {
+        "type": "define",
+        "file": "deps/sqlite/sqlite3.h",
+        "macro": "SQLITE_VERSION"
+      },
+      "update": {
+        "mechanism": "web-page",
+        "channel": "current release on sqlite.org/download.html",
+        "script": "tools/dep_updaters/update-sqlite.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "sqlite"
+      },
+      "build": {
+        "in_binary": true,
+        "optional": "--without-sqlite",
+        "shared": "--shared-sqlite",
+        "pkg_config": [
+          "sqlite3"
+        ],
+        "gyp_variable": "node_shared_sqlite"
+      }
+    },
+    "test426-fixtures": {
+      "path": "test/fixtures/test426",
+      "kind": "test",
+      "description": "Source map test suite fixtures.",
+      "upstream": "https://github.com/tc39/source-map-tests",
+      "version": {
+        "type": "regex",
+        "file": "test/test426/README.md",
+        "regex": "source-map-tests/commit/([0-9a-f]+)"
+      },
+      "update": {
+        "mechanism": "git-head",
+        "channel": "main",
+        "script": "tools/dep_updaters/update-test426-fixtures.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "test426-fixtures"
+      },
+      "build": {
+        "in_binary": false,
+        "optional": null,
+        "shared": null,
+        "pkg_config": null,
+        "gyp_variable": null
+      }
+    },
+    "timezone": {
+      "path": "deps/icu-small/source/data/in",
+      "kind": "data",
+      "description": "IANA time zone data inside the ICU data file.",
+      "upstream": "https://github.com/unicode-org/icu-data",
+      "version": {
+        "type": "file",
+        "file": "test/fixtures/tz-version.txt"
+      },
+      "update": {
+        "mechanism": "git-head",
+        "channel": "main, newest tzdata/icunew directory",
+        "script": "tools/dep_updaters/update-timezone.mjs",
+        "workflow": ".github/workflows/timezone-update.yml",
+        "job": null
+      },
+      "build": {
+        "in_binary": true,
+        "optional": null,
+        "shared": null,
+        "pkg_config": null,
+        "gyp_variable": null
+      }
+    },
+    "undici": {
+      "path": "deps/undici",
+      "kind": "javascript",
+      "description": "HTTP client behind fetch, includes a WebAssembly build of llhttp.",
+      "upstream": "https://github.com/nodejs/undici",
+      "version": {
+        "type": "package.json",
+        "file": "deps/undici/src/package.json"
+      },
+      "update": {
+        "mechanism": "github-release-latest",
+        "channel": "latest",
+        "script": "tools/dep_updaters/update-undici.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "undici"
+      },
+      "build": {
+        "in_binary": true,
+        "optional": null,
+        "shared": "--shared-builtin-undici/undici-path",
+        "pkg_config": null,
+        "gyp_variable": "node_shared_builtin_undici_undici_path"
+      }
+    },
+    "uv": {
+      "path": "deps/uv",
+      "kind": "native",
+      "description": "libuv event loop and platform abstraction.",
+      "upstream": "https://github.com/libuv/libuv",
+      "version": {
+        "type": "defines",
+        "file": "deps/uv/include/uv/version.h",
+        "macros": [
+          "UV_VERSION_MAJOR",
+          "UV_VERSION_MINOR",
+          "UV_VERSION_PATCH"
+        ]
+      },
+      "update": {
+        "mechanism": "github-release-latest",
+        "channel": "latest",
+        "script": "tools/dep_updaters/update-libuv.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "libuv"
+      },
+      "build": {
+        "in_binary": true,
+        "optional": null,
+        "shared": "--shared-libuv",
+        "pkg_config": [
+          "libuv"
+        ],
+        "gyp_variable": "node_shared_libuv"
+      }
+    },
+    "uvwasi": {
+      "path": "deps/uvwasi",
+      "kind": "native",
+      "description": "WASI system call implementation on top of libuv.",
+      "upstream": "https://github.com/nodejs/uvwasi",
+      "version": {
+        "type": "defines",
+        "file": "deps/uvwasi/include/uvwasi.h",
+        "macros": [
+          "UVWASI_VERSION_MAJOR",
+          "UVWASI_VERSION_MINOR",
+          "UVWASI_VERSION_PATCH"
+        ]
+      },
+      "update": {
+        "mechanism": "github-release-latest",
+        "channel": "latest",
+        "script": "tools/dep_updaters/update-uvwasi.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "uvwasi"
+      },
+      "build": {
+        "in_binary": true,
+        "optional": null,
+        "shared": "--shared-uvwasi",
+        "pkg_config": [
+          "uvwasi"
+        ],
+        "gyp_variable": "node_shared_uvwasi"
+      }
+    },
+    "v8": {
+      "path": "deps/v8",
+      "kind": "native",
+      "description": "V8 JavaScript engine.",
+      "upstream": "https://chromium.googlesource.com/v8/v8.git/",
+      "version": {
+        "type": "defines",
+        "file": "deps/v8/include/v8-version.h",
+        "macros": [
+          "V8_MAJOR_VERSION",
+          "V8_MINOR_VERSION",
+          "V8_BUILD_NUMBER",
+          "V8_PATCH_LEVEL"
+        ]
+      },
+      "update": {
+        "mechanism": "v8-patch-level",
+        "channel": "newest patch on the current branch-heads line (git node v8 minor)",
+        "script": "tools/dep_updaters/update-v8-patch.sh",
+        "workflow": ".github/workflows/update-v8.yml",
+        "job": null,
+        "notes": "Major and minor updates are manual, see doc/contributing/maintaining/maintaining-V8.md."
+      },
+      "build": {
+        "in_binary": true,
+        "optional": null,
+        "shared": null,
+        "pkg_config": null,
+        "gyp_variable": null,
+        "notes": "--without-bundled-v8 only drops the bundled headers and is not supported for regular builds."
+      }
+    },
+    "v8/abseil-cpp": {
+      "path": "deps/v8/third_party/abseil-cpp",
+      "kind": "native",
+      "description": "Abseil, vendored by V8.",
+      "upstream": "https://github.com/abseil/abseil-cpp",
+      "version": null,
+      "update": {
+        "mechanism": "with-v8",
+        "channel": null,
+        "script": null,
+        "workflow": null,
+        "job": null,
+        "notes": "Vendored by V8, moves only when V8 is updated."
+      },
+      "build": {
+        "in_binary": true,
+        "optional": null,
+        "shared": "--shared-abseil",
+        "pkg_config": [
+          "absl_*"
+        ],
+        "gyp_variable": "node_shared_abseil",
+        "notes": "configure.py lists the exact absl_* pkg-config modules."
+      }
+    },
+    "v8/fp16": {
+      "path": "deps/v8/third_party/fp16",
+      "kind": "native",
+      "description": "Half-precision float conversion, vendored by V8.",
+      "upstream": "https://github.com/Maratyszcza/FP16",
+      "version": {
+        "type": "regex",
+        "file": "deps/v8/third_party/fp16/README.v8",
+        "regex": "Revision: ([0-9a-f]+)"
+      },
+      "update": {
+        "mechanism": "with-v8",
+        "channel": null,
+        "script": null,
+        "workflow": null,
+        "job": null,
+        "notes": "Vendored by V8, moves only when V8 is updated."
+      },
+      "build": {
+        "in_binary": true,
+        "optional": null,
+        "shared": null,
+        "pkg_config": null,
+        "gyp_variable": null
+      }
+    },
+    "v8/highway": {
+      "path": "deps/v8/third_party/highway",
+      "kind": "native",
+      "description": "Highway SIMD library, vendored by V8.",
+      "upstream": "https://github.com/google/highway",
+      "version": null,
+      "update": {
+        "mechanism": "with-v8",
+        "channel": null,
+        "script": null,
+        "workflow": null,
+        "job": null,
+        "notes": "Vendored by V8, moves only when V8 is updated."
+      },
+      "build": {
+        "in_binary": true,
+        "optional": null,
+        "shared": "--shared-highway",
+        "pkg_config": [
+          "libhwy"
+        ],
+        "gyp_variable": "node_shared_highway"
+      }
+    },
+    "v8/simdutf": {
+      "path": "deps/v8/third_party/simdutf",
+      "kind": "native",
+      "description": "Unicode transcoding library, vendored by V8 and also used by Node.js.",
+      "upstream": "https://github.com/simdutf/simdutf",
+      "version": {
+        "type": "define",
+        "file": "deps/v8/third_party/simdutf/simdutf.h",
+        "macro": "SIMDUTF_VERSION"
+      },
+      "update": {
+        "mechanism": "with-v8",
+        "channel": null,
+        "script": null,
+        "workflow": null,
+        "job": null,
+        "notes": "Vendored by V8, moves only when V8 is updated."
+      },
+      "build": {
+        "in_binary": true,
+        "optional": null,
+        "shared": "--shared-simdutf",
+        "pkg_config": [
+          "simdutf"
+        ],
+        "gyp_variable": "node_shared_simdutf"
+      }
+    },
+    "v8/zlib": {
+      "path": "deps/v8/third_party/zlib",
+      "kind": "native",
+      "description": "V8's copy of the Chromium zlib fork, used for snapshot compression.",
+      "upstream": "https://chromium.googlesource.com/chromium/src/third_party/zlib/",
+      "version": {
+        "type": "define",
+        "file": "deps/v8/third_party/zlib/zlib.h",
+        "macro": "ZLIB_VERSION"
+      },
+      "update": {
+        "mechanism": "with-v8",
+        "channel": null,
+        "script": null,
+        "workflow": null,
+        "job": null,
+        "notes": "Vendored by V8, moves only when V8 is updated."
+      },
+      "build": {
+        "in_binary": true,
+        "optional": null,
+        "shared": null,
+        "pkg_config": null,
+        "gyp_variable": null,
+        "notes": "Always built from the bundled sources, also with --shared-zlib."
+      }
+    },
+    "zlib": {
+      "path": "deps/zlib",
+      "kind": "native",
+      "description": "Chromium zlib fork.",
+      "upstream": "https://chromium.googlesource.com/chromium/src/third_party/zlib/",
+      "version": {
+        "type": "define",
+        "file": "src/zlib_version.h",
+        "macro": "ZLIB_VERSION"
+      },
+      "update": {
+        "mechanism": "git-head",
+        "channel": "main, skipped when the newest commit is less than two days old",
+        "script": "tools/dep_updaters/update-zlib.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "zlib"
+      },
+      "build": {
+        "in_binary": true,
+        "optional": null,
+        "shared": "--shared-zlib",
+        "pkg_config": [
+          "zlib"
+        ],
+        "gyp_variable": "node_shared_zlib"
+      }
+    },
+    "zstd": {
+      "path": "deps/zstd",
+      "kind": "native",
+      "description": "Zstandard compression.",
+      "upstream": "https://github.com/facebook/zstd",
+      "version": {
+        "type": "defines",
+        "file": "deps/zstd/lib/zstd.h",
+        "macros": [
+          "ZSTD_VERSION_MAJOR",
+          "ZSTD_VERSION_MINOR",
+          "ZSTD_VERSION_RELEASE"
+        ]
+      },
+      "update": {
+        "mechanism": "github-release-latest",
+        "channel": "latest",
+        "script": "tools/dep_updaters/update-zstd.sh",
+        "workflow": ".github/workflows/tools.yml",
+        "job": "zstd"
+      },
+      "build": {
+        "in_binary": true,
+        "optional": null,
+        "shared": "--shared-zstd",
+        "pkg_config": [
+          "libzstd"
+        ],
+        "gyp_variable": "node_shared_zstd"
+      }
+    }
+  }
+}

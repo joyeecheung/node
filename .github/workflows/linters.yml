@@ -186,6 +186,22 @@ jobs:
         run: |
           make lint-py-build
           make lint-py
+  lint-deps-metadata:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-slim
+    steps:
+      # The check reads version files from every dependency, so it needs
+      # the full tree.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          allow-prereleases: true
+      - name: Check dependency metadata
+        run: python3 tools/dep_updaters/check-metadata.py
   lint-yaml:
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-slim
