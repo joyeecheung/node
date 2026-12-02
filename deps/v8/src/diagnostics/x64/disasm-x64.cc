@@ -1080,23 +1080,69 @@ int DisassemblerX64::AVXVectorInstruction(uint8_t* data) {
     if (evex_w()) synth_rex |= 0x08;
     setRex(synth_rex);
   }
-  if (is_evex() && (evex_map5() || evex_map6())) {
+  const bool is_round =
+      is_evex() && evex_map3() && evex_pp_none() && opcode == 0x08;
+  if (is_evex() && (evex_map5() || evex_map6() || is_round)) {
     // Decode only the unmasked, non-broadcast XMM/YMM FP16 forms we emit.
     // Require EVEX.z, L', b and aaa to be zero; L and V' may be set.
     const char* mnemonic = nullptr;
-    if (evex_map5() && evex_pp_none()) {
+    const bool is_unary = is_round || (evex_map5() && opcode == 0x51);
+    if (is_round) {
+      mnemonic = "vrndscaleph";
+    } else if (evex_map5() && evex_pp_none()) {
+      if (opcode == 0x51) mnemonic = "vsqrtph";
       if (opcode == 0x58) mnemonic = "vaddph";
+      if (opcode == 0x59) mnemonic = "vmulph";
       if (opcode == 0x5c) mnemonic = "vsubph";
+      if (opcode == 0x5d) mnemonic = "vminph";
+      if (opcode == 0x5e) mnemonic = "vdivph";
+      if (opcode == 0x5f) mnemonic = "vmaxph";
     } else if (evex_map6() && evex_pp_66()) {
       if (opcode == 0xa8) mnemonic = "vfmadd213ph";
       if (opcode == 0xac) mnemonic = "vfnmadd213ph";
     }
-    if (mnemonic != nullptr && !evex_w() && (evex_byte3_ & 0xd7) == 0) {
+    if (mnemonic != nullptr && !evex_w() && (evex_byte3_ & 0xd7) == 0 &&
+        (!is_unary || get_vreg() == 0)) {
       int mod, regop, rm;
       get_modrm(*current, &mod, &regop, &rm);
-      AppendToBuffer("%s %s,%s,", mnemonic, NameOfAVXRegister(regop),
-                     NameOfAVXRegister(get_vreg()));
+      AppendToBuffer("%s %s,", mnemonic, NameOfAVXRegister(regop));
+      if (!is_unary) AppendToBuffer("%s,", NameOfAVXRegister(get_vreg()));
       current += PrintRightEVEXOperand(current, TupleType::kFull);
+      if (is_round) AppendToBuffer(",0x%x", *current++);
+    } else {
+      UnimplementedInstruction();
+    }
+    return static_cast<int>(current - data);
+  }
+  if (is_evex() && evex_pp_none() && leading_0f3a() && opcode == 0xc2 &&
+      !evex_w() && (evex_byte3_ & 0xd7) == 0) {
+    // vcmpph k1,xmm2,xmm3/m128,imm8 (EVEX.NP.0F3A.W0 C2 /r ib). Only the
+    // unmasked, non-broadcast form without SAE is emitted; EVEX.z, L', b and
+    // aaa must be zero.
+    int mod, regop, rm;
+    get_modrm(*current, &mod, &regop, &rm);
+    AppendToBuffer("vcmpph %s,%s,", NameOfKRegister(regop & 0x7),
+                   NameOfAVXRegister(get_vreg()));
+    current += PrintRightEVEXOperand(current, TupleType::kFull);
+    uint8_t imm = *current;
+    current += 1;
+    if (imm < arraysize(cmp_pseudo_op)) {
+      AppendToBuffer(",(%s)", cmp_pseudo_op[imm]);
+    } else {
+      AppendToBuffer(",0x%x", imm);
+    }
+    return static_cast<int>(current - data);
+  }
+  if (is_evex() && evex_pp_f3() && leading_0f38() && opcode == 0x28 &&
+      evex_w() && (evex_byte3_ & 0xd7) == 0 && get_vreg() == 0) {
+    // vpmovm2w xmm1,k1 (EVEX.F3.0F38.W1 28 /r). The opmask source is in the
+    // ModR/M r/m field, which must be a register.
+    int mod, regop, rm;
+    get_modrm(*current, &mod, &regop, &rm);
+    if (mod == 3) {
+      AppendToBuffer("vpmovm2w %s,%s", NameOfAVXRegister(regop),
+                     NameOfKRegister(rm & 0x7));
+      current += 1;
     } else {
       UnimplementedInstruction();
     }

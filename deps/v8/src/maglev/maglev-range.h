@@ -34,8 +34,8 @@ inline constexpr bool IsSafeInteger(double value) {
 
 class Range {
  public:
-  static const int64_t kInfMin = INT64_MIN;
-  static const int64_t kInfMax = INT64_MAX;
+  static constexpr int64_t kInfMin = INT64_MIN;
+  static constexpr int64_t kInfMax = INT64_MAX;
 
   constexpr Range(int64_t min, int64_t max) : min_(min), max_(max) {
     if (!is_empty()) {
@@ -187,6 +187,16 @@ class Range {
   // [a, b] - [c, d] = [a-c, b-d]
   static Range Sub(Range r1, Range r2) {
     return Range::Add(r1, Range::Negate(r2));
+  }
+
+  static Range Min(Range r1, Range r2) {
+    if (r1.is_empty() || r2.is_empty()) return Range::Empty();
+    return Range(std::min(r1.min_, r2.min_), std::min(r1.max_, r2.max_));
+  }
+
+  static Range Max(Range r1, Range r2) {
+    if (r1.is_empty() || r2.is_empty()) return Range::Empty();
+    return Range(std::max(r1.min_, r2.min_), std::max(r1.max_, r2.max_));
   }
 
   // [a, b] * [c, d] = [min(ac,ad,bc,bd), max(ac,ad,bc,bd)]
@@ -387,7 +397,7 @@ class Range {
       // [kInfMin, kMinSafeInteger].
       return Range::Empty();
     }
-    if (lhs.min_ >= rhs.max_) return lhs;
+    if (lhs.min_ >= rhs.max_) return Range::Empty();
     lhs.max_ = std::min(lhs.max_, rhs.max_ - 1);
     DCHECK_LE(lhs.min_, lhs.max_);
     return lhs;
@@ -398,7 +408,7 @@ class Range {
       return Range::Empty();
     }
     if (rhs.is_all()) return lhs;
-    if (lhs.min_ >= rhs.max_) return lhs;
+    if (lhs.min_ > rhs.max_) return Range::Empty();
     lhs.max_ = std::min(lhs.max_, rhs.max_);
     DCHECK_LE(lhs.min_, lhs.max_);
     return lhs;
@@ -414,7 +424,7 @@ class Range {
       // [kMaxSafeInteger, kInfMax].
       return Range::Empty();
     }
-    if (lhs.max_ <= rhs.min_) return lhs;
+    if (lhs.max_ <= rhs.min_) return Range::Empty();
     lhs.min_ = std::max(lhs.min_, rhs.min_ + 1);
     DCHECK_LE(lhs.min_, lhs.max_);
     return lhs;
@@ -425,7 +435,7 @@ class Range {
       return Range::Empty();
     }
     if (rhs.is_all()) return lhs;
-    if (lhs.max_ <= rhs.min_) return lhs;
+    if (lhs.max_ < rhs.min_) return Range::Empty();
     lhs.min_ = std::max(lhs.min_, rhs.min_);
     DCHECK_LE(lhs.min_, lhs.max_);
     return lhs;

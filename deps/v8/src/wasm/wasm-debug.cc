@@ -16,6 +16,7 @@
 #include "src/compiler/wasm-compiler.h"
 #include "src/debug/debug-evaluate.h"
 #include "src/debug/debug.h"
+#include "src/deoptimizer/deoptimizer.h"
 #include "src/execution/frames-inl.h"
 #include "src/heap/factory.h"
 #include "src/wasm/baseline/liftoff-compiler.h"
@@ -392,6 +393,17 @@ class DebugInfoImpl {
         func_index, base::VectorOf(all_breakpoints),
         base::VectorOf(dead_breakpoints));
     UpdateReturnAddresses(isolate, new_code, isolate_data.stepping_frame);
+  }
+
+  bool HasBreakpoint(int func_index) const {
+    base::MutexGuard guard(&mutex_);
+    for (const auto& [isolate, data] : per_isolate_data_) {
+      auto it = data.breakpoints_per_function.find(func_index);
+      if (it != data.breakpoints_per_function.end() && !it->second.empty()) {
+        return true;
+      }
+    }
+    return false;
   }
 
   std::vector<int> FindAllBreakpoints(int func_index) {
@@ -969,6 +981,10 @@ void DebugInfo::SetBreakpoint(int func_index, int offset,
   impl_->SetBreakpoint(func_index, offset, current_isolate);
 }
 
+bool DebugInfo::HasBreakpoint(int func_index) const {
+  return impl_->HasBreakpoint(func_index);
+}
+
 bool DebugInfo::IsFrameBlackboxed(WasmFrame* frame) {
   return impl_->IsFrameBlackboxed(frame);
 }
@@ -1090,6 +1106,13 @@ void WasmScript::SetInstrumentationBreakpoint(
 
   // Update the "break_on_entry" flag on all live instances.
   SetBreakOnEntryFlag(*script, true);
+
+  // Deoptimize any JS code that already inlined Wasm functions from this
+  // module so on-entry instrumentation breakpoints are not skipped.
+  // Must be called without holding DebugInfoImpl::mutex_.
+  Isolate* isolate = Isolate::Current();
+  Deoptimizer::DeoptimizeAllOptimizedCodeWithWasmFunction(
+      isolate, script->wasm_native_module().raw());
 }
 
 // static
@@ -1128,6 +1151,12 @@ bool WasmScript::SetBreakPointForFunction(
 
   native_module->GetDebugInfo()->SetBreakpoint(func_index, offset, isolate);
 
+  // Deoptimize any JS code that already inlined this Wasm function.
+  // Must be called after SetBreakpoint releases DebugInfoImpl::mutex_ to avoid
+  // deadlock when waiting on background compiler threads.
+  Deoptimizer::DeoptimizeAllOptimizedCodeWithWasmFunction(
+      isolate, native_module.raw(), func_index);
+
   return true;
 }
 
@@ -1147,7 +1176,7 @@ int FindBreakpointInfoInsertPos(Tagged<FixedArray> breakpoint_infos,
 
   int left = 0;  // inclusive
   int right =
-      static_cast<int>(breakpoint_infos->ulength().value());  // exclusive
+      static_cast<int>(breakpoint_infos->length().value());  // exclusive
   while (right - left > 1) {
     int mid = left + (right - left) / 2;
     Tagged<Object> mid_obj = breakpoint_infos->get(mid);
@@ -1166,7 +1195,7 @@ bool HasBreakpointAtPosition(Tagged<Script> script, int position) {
   if (!script->has_wasm_breakpoint_infos()) return false;
   Tagged<FixedArray> breakpoint_infos = script->wasm_breakpoint_infos();
   int pos = FindBreakpointInfoInsertPos(breakpoint_infos, position);
-  return pos < static_cast<int>(breakpoint_infos->ulength().value()) &&
+  return pos < static_cast<int>(breakpoint_infos->length().value()) &&
          GetBreakpointPos(breakpoint_infos->get(pos)) == position;
 }
 
@@ -1206,7 +1235,7 @@ bool WasmScript::ClearBreakPoint(DirectHandle<Script> script, int position,
   int int_pos = FindBreakpointInfoInsertPos(*breakpoint_infos, position);
   DCHECK_GE(int_pos, 0);
   uint32_t pos = static_cast<uint32_t>(int_pos);
-  uint32_t breakpoint_infos_len = breakpoint_infos->ulength().value();
+  const uint32_t breakpoint_infos_len = breakpoint_infos->length().value();
 
   // Does a BreakPointInfo object already exist for this position?
   if (pos == breakpoint_infos_len ||
@@ -1261,7 +1290,7 @@ bool WasmScript::ClearBreakPointById(DirectHandle<Script> script,
   DirectHandle<FixedArray> breakpoint_infos(script->wasm_breakpoint_infos(),
                                             isolate);
   // If the array exists, it should not be empty.
-  uint32_t breakpoint_infos_len = breakpoint_infos->ulength().value();
+  const uint32_t breakpoint_infos_len = breakpoint_infos->length().value();
   DCHECK_LT(0, breakpoint_infos_len);
 
   for (uint32_t i = 0, e = breakpoint_infos_len; i < e; ++i) {
@@ -1304,7 +1333,7 @@ void WasmScript::AddBreakpointToInfo(DirectHandle<Script> script, int position,
   }
 
   int insert_pos = FindBreakpointInfoInsertPos(*breakpoint_infos, position);
-  uint32_t breakpoint_infos_len = breakpoint_infos->ulength().value();
+  const uint32_t breakpoint_infos_len = breakpoint_infos->length().value();
 
   // If a BreakPointInfo object already exists for this position, add the new
   // breakpoint object and return.
@@ -1455,7 +1484,7 @@ MaybeDirectHandle<FixedArray> WasmScript::CheckBreakPoints(
   DirectHandle<FixedArray> breakpoint_infos(script->wasm_breakpoint_infos(),
                                             isolate);
   int insert_pos = FindBreakpointInfoInsertPos(*breakpoint_infos, position);
-  if (insert_pos >= static_cast<int>(breakpoint_infos->ulength().value())) {
+  if (insert_pos >= static_cast<int>(breakpoint_infos->length().value())) {
     return {};
   }
 
@@ -1482,7 +1511,7 @@ MaybeDirectHandle<FixedArray> WasmScript::CheckBreakPoints(
   }
 
   auto array = Cast<FixedArray>(break_points);
-  const uint32_t array_len = array->ulength().value();
+  const uint32_t array_len = array->length().value();
   DirectHandle<FixedArray> break_points_hit =
       isolate->factory()->NewFixedArray(array_len);
   uint32_t break_points_hit_count = 0;

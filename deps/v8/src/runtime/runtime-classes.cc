@@ -356,7 +356,10 @@ bool AddDescriptorsByTemplate(
           PropertyDetails(details.kind(), details.attributes(),
                           PropertyLocation::kField, PropertyConstness::kConst,
                           details.representation(), field_offset, is_inobject)
-              .set_pointer(details.pointer());
+#ifndef V8_ENABLE_DESCRIPTOR_ARRAY_LOOKUP_TABLE
+              .set_pointer(details.pointer())
+#endif  // !V8_ENABLE_DESCRIPTOR_ARRAY_LOOKUP_TABLE
+          ;
 
       property_array->set(field_index, value);
       field_index++;
@@ -365,6 +368,13 @@ bool AddDescriptorsByTemplate(
       descriptors->Set(i, name, value, details);
     }
   }
+#ifdef V8_ENABLE_DESCRIPTOR_ARRAY_LOOKUP_TABLE
+  // |descriptors_template| already has a lookup table with the same keys at
+  // indices [0, nof_descriptors). Copy it directly unless duplicate class
+  // properties caused |descriptors_template| to be allocated with a larger
+  // lookup table capacity than |descriptors|.
+  descriptors->CopyFromOrRebuildLookupTable(*descriptors_template);
+#endif  // V8_ENABLE_DESCRIPTOR_ARRAY_LOOKUP_TABLE
 
   UpdateProtectors(isolate, receiver, descriptors_template);
 
@@ -411,7 +421,8 @@ bool AddDescriptorsByTemplate(
     DirectHandle<NumberDictionary> elements_dictionary_template,
     DirectHandle<FixedArray> computed_properties,
     DirectHandle<JSObject> receiver, RuntimeArguments& args) {
-  uint32_t computed_properties_length = computed_properties->ulength().value();
+  const uint32_t computed_properties_length =
+      computed_properties->length().value();
 
   // Shallow-copy properties template.
   Handle<Dictionary> properties_dictionary =

@@ -873,22 +873,27 @@ TEST_F(DisasmX64Test, DisasmX64CheckOutputSSE) {
   COMPARE("f3480f2a8c8b10270000 REX.W cvtsi2ss xmm1,[rbx+rcx*4+0x2710]",
           cvtqsi2ss(xmm1, Operand(rbx, rcx, times_4, 10000)));
   COMPARE("f3480f2aca           REX.W cvtsi2ss xmm1,rdx", cvtqsi2ss(xmm1, rdx));
-  COMPARE("f3480f5bc1           REX.W cvttps2dq xmm0,xmm1",
-          cvttps2dq(xmm0, xmm1));
-  COMPARE("f3480f5b848b10270000 REX.W cvttps2dq xmm0,[rbx+rcx*4+0x2710]",
+  COMPARE("f30f5bc1             cvttps2dq xmm0,xmm1", cvttps2dq(xmm0, xmm1));
+  COMPARE("f30f5b848b10270000   cvttps2dq xmm0,[rbx+rcx*4+0x2710]",
           cvttps2dq(xmm0, Operand(rbx, rcx, times_4, 10000)));
   COMPARE("0f28c1               movaps xmm0,xmm1", movaps(xmm0, xmm1));
   COMPARE("0f28848b10270000     movaps xmm0,[rbx+rcx*4+0x2710]",
           movaps(xmm0, Operand(rbx, rcx, times_4, 10000)));
-  COMPARE("66480f6f44240c       REX.W movdqa xmm0,[rsp+0xc]",
+  COMPARE("660f6f44240c         movdqa xmm0,[rsp+0xc]",
           movdqa(xmm0, Operand(rsp, 12)));
-  COMPARE("66480f7f44240c       REX.W movdqa [rsp+0xc],xmm0",
+  COMPARE("660f7f44240c         movdqa [rsp+0xc],xmm0",
           movdqa(Operand(rsp, 12), xmm0));
-  COMPARE("f3480f6f44240c       REX.W movdqu xmm0,[rsp+0xc]",
+  COMPARE("f30f6f44240c         movdqu xmm0,[rsp+0xc]",
           movdqu(xmm0, Operand(rsp, 12)));
-  COMPARE("f3480f7f44240c       REX.W movdqu [rsp+0xc],xmm0",
+  COMPARE("f30f7f44240c         movdqu [rsp+0xc],xmm0",
           movdqu(Operand(rsp, 12), xmm0));
-  COMPARE("f3480f6fc8           REX.W movdqu xmm1,xmm0", movdqu(xmm1, xmm0));
+  COMPARE("f30f6fc8             movdqu xmm1,xmm0", movdqu(xmm1, xmm0));
+  COMPARE("f3440f6fc1           movdqu xmm8,xmm1", movdqu(xmm8, xmm1));
+  COMPARE("f3410f6f4108         movdqu xmm0,[r9+0x8]",
+          movdqu(xmm0, Operand(r9, 8)));
+  COMPARE("f3450f5b08           cvttps2dq xmm9,[r8]",
+          cvttps2dq(xmm9, Operand(r8, 0)));
+  COMPARE("f3440f5bc1           cvttps2dq xmm8,xmm1", cvttps2dq(xmm8, xmm1));
   COMPARE("0f12e9               movhlps xmm5,xmm1", movhlps(xmm5, xmm1));
   COMPARE("440f12848b10270000   movlps xmm8,[rbx+rcx*4+0x2710]",
           movlps(xmm8, Operand(rbx, rcx, times_4, 10000)));
@@ -962,11 +967,14 @@ TEST_F(DisasmX64Test, DisasmX64CheckOutputSSE2) {
           movupd(xmm0, Operand(rbx, rcx, times_4, 10000)));
   COMPARE("660f11848b10270000   movupd [rbx+rcx*4+0x2710],xmm0",
           movupd(Operand(rbx, rcx, times_4, 10000), xmm0));
-  COMPARE("66480f6f848b10270000 REX.W movdqa xmm0,[rbx+rcx*4+0x2710]",
+  COMPARE("660f6f848b10270000   movdqa xmm0,[rbx+rcx*4+0x2710]",
           movdqa(xmm0, Operand(rbx, rcx, times_4, 10000)));
-  COMPARE("66480f7f848b10270000 REX.W movdqa [rbx+rcx*4+0x2710],xmm0",
+  COMPARE("660f7f848b10270000   movdqa [rbx+rcx*4+0x2710],xmm0",
           movdqa(Operand(rbx, rcx, times_4, 10000), xmm0));
-  COMPARE("66480f7fc8           REX.W movdqa xmm0,xmm1", movdqa(xmm0, xmm1));
+  COMPARE("660f7fc8             movdqa xmm0,xmm1", movdqa(xmm0, xmm1));
+  COMPARE("66440f7fc9           movdqa xmm1,xmm9", movdqa(xmm1, xmm9));
+  COMPARE("66410f7f410c         movdqa [r9+0xc],xmm0",
+          movdqa(Operand(r9, 12), xmm0));
   COMPARE("660f2ec1             ucomisd xmm0,xmm1", ucomisd(xmm0, xmm1));
   COMPARE("66440f2e849310270000 ucomisd xmm8,[rbx+rdx*4+0x2710]",
           ucomisd(xmm8, Operand(rbx, rdx, times_4, 10000)));
@@ -1553,7 +1561,6 @@ TEST_F(DisasmX64Test, DisasmX64CheckOutputF16C) {
   }
 
   DisassemblerTester t;
-  std::string actual, exp;
   CpuFeatureScope scope(&t.assm_, F16C);
 
   COMPARE("c4e27d13c1           vcvtph2ps ymm0,xmm1", vcvtph2ps(ymm0, xmm1));
@@ -1988,6 +1995,198 @@ TEST_F(DisasmX64Test, DisasmX64CheckOutputAVX10Vsubph) {
                 vsubph(ymm3, ymm2, Operand(&ymm_label)));
 }
 
+TEST_F(DisasmX64Test, DisasmX64CheckOutputAVX10MinMaxPh) {
+  for (bool is_min : {true, false}) {
+    DisassemblerTester tester;
+    CpuFeatureScope scope(&tester.assm_, AVX10_1,
+                          CpuFeatureScope::kDontCheckSupported);
+    auto compare = [&](const char* operands, auto dst, auto src1, auto src2) {
+      tester.prev_offset = tester.pc_offset();
+      if (is_min) {
+        tester.assm_.vminph(dst, src1, src2);
+      } else {
+        tester.assm_.vmaxph(dst, src1, src2);
+      }
+      std::string actual = tester.InstructionDecode();
+      std::string expected = is_min ? "vminph " : "vmaxph ";
+      CHECK_EQ(expected + operands, actual.substr(kHexOffset));
+    };
+
+    compare("xmm3,xmm2,xmm1", xmm3, xmm2, xmm1);
+    compare("ymm3,ymm2,ymm1", ymm3, ymm2, ymm1);
+    compare("xmm19,xmm18,xmm17", xmm19, xmm18, xmm17);
+    compare("ymm31,ymm30,ymm29", ymm31, ymm30, ymm29);
+    compare("xmm3,xmm3,xmm1", xmm3, xmm3, xmm1);
+    compare("xmm3,xmm2,xmm3", xmm3, xmm2, xmm3);
+    compare("xmm3,xmm3,xmm3", xmm3, xmm3, xmm3);
+    compare("ymm3,ymm3,ymm1", ymm3, ymm3, ymm1);
+    compare("ymm3,ymm2,ymm3", ymm3, ymm2, ymm3);
+    compare("ymm3,ymm3,ymm3", ymm3, ymm3, ymm3);
+    compare("xmm3,xmm2,[rbx+0x7f0]", xmm3, xmm2, Operand(rbx, 2032));
+    compare("ymm3,ymm2,[rbx+0xfe0]", ymm3, ymm2, Operand(rbx, 4064));
+    compare("xmm3,xmm2,[rbx-0x800]", xmm3, xmm2, Operand(rbx, -2048));
+    compare("ymm3,ymm2,[rbx-0x1000]", ymm3, ymm2, Operand(rbx, -4096));
+    compare("xmm3,xmm2,[rbx+0x14]", xmm3, xmm2, Operand(rbx, 20));
+    compare("ymm3,ymm2,[rbx+0x24]", ymm3, ymm2, Operand(rbx, 36));
+    compare("xmm3,xmm2,[rbx+0x800]", xmm3, xmm2, Operand(rbx, 2048));
+    compare("ymm3,ymm2,[rbx+0x1000]", ymm3, ymm2, Operand(rbx, 4096));
+    compare("xmm19,xmm18,[r12+r13*2+0x40]", xmm19, xmm18,
+            Operand(r12, r13, times_2, 64));
+    compare("ymm19,ymm18,[r12+r13*2+0x80]", ymm19, ymm18,
+            Operand(r12, r13, times_2, 128));
+    Label xmm_label, ymm_label;
+    tester.assm_.bind(&xmm_label);
+    compare("xmm3,xmm2,[rip+0xfffffff6]", xmm3, xmm2, Operand(&xmm_label));
+    tester.assm_.bind(&ymm_label);
+    compare("ymm3,ymm2,[rip+0xfffffff6]", ymm3, ymm2, Operand(&ymm_label));
+  }
+}
+
+TEST_F(DisasmX64Test, DisasmX64CheckOutputAVX10Vmulph) {
+  DisassemblerTester t;
+  std::string actual;
+  CpuFeatureScope fscope(&t.assm_, AVX10_1,
+                         CpuFeatureScope::kDontCheckSupported);
+
+  COMPARE_INSTR("vmulph xmm3,xmm2,xmm1", vmulph(xmm3, xmm2, xmm1));
+  COMPARE_INSTR("vmulph ymm3,ymm2,ymm1", vmulph(ymm3, ymm2, ymm1));
+  COMPARE_INSTR("vmulph xmm19,xmm18,xmm17", vmulph(xmm19, xmm18, xmm17));
+  COMPARE_INSTR("vmulph ymm31,ymm30,ymm29", vmulph(ymm31, ymm30, ymm29));
+  COMPARE_INSTR("vmulph xmm3,xmm3,xmm1", vmulph(xmm3, xmm3, xmm1));
+  COMPARE_INSTR("vmulph xmm3,xmm2,xmm3", vmulph(xmm3, xmm2, xmm3));
+  COMPARE_INSTR("vmulph xmm3,xmm3,xmm3", vmulph(xmm3, xmm3, xmm3));
+  COMPARE_INSTR("vmulph ymm3,ymm3,ymm1", vmulph(ymm3, ymm3, ymm1));
+  COMPARE_INSTR("vmulph ymm3,ymm2,ymm3", vmulph(ymm3, ymm2, ymm3));
+  COMPARE_INSTR("vmulph ymm3,ymm3,ymm3", vmulph(ymm3, ymm3, ymm3));
+  COMPARE_INSTR("vmulph xmm3,xmm2,[rbx+0x7f0]",
+                vmulph(xmm3, xmm2, Operand(rbx, 2032)));
+  COMPARE_INSTR("vmulph ymm3,ymm2,[rbx+0xfe0]",
+                vmulph(ymm3, ymm2, Operand(rbx, 4064)));
+  COMPARE_INSTR("vmulph xmm3,xmm2,[rbx-0x800]",
+                vmulph(xmm3, xmm2, Operand(rbx, -2048)));
+  COMPARE_INSTR("vmulph ymm3,ymm2,[rbx-0x1000]",
+                vmulph(ymm3, ymm2, Operand(rbx, -4096)));
+  COMPARE_INSTR("vmulph xmm3,xmm2,[rbx+0x14]",
+                vmulph(xmm3, xmm2, Operand(rbx, 20)));
+  COMPARE_INSTR("vmulph ymm3,ymm2,[rbx+0x24]",
+                vmulph(ymm3, ymm2, Operand(rbx, 36)));
+  COMPARE_INSTR("vmulph xmm3,xmm2,[rbx+0x800]",
+                vmulph(xmm3, xmm2, Operand(rbx, 2048)));
+  COMPARE_INSTR("vmulph ymm3,ymm2,[rbx+0x1000]",
+                vmulph(ymm3, ymm2, Operand(rbx, 4096)));
+  COMPARE_INSTR("vmulph xmm19,xmm18,[r12+r13*2+0x40]",
+                vmulph(xmm19, xmm18, Operand(r12, r13, times_2, 64)));
+  COMPARE_INSTR("vmulph ymm19,ymm18,[r12+r13*2+0x80]",
+                vmulph(ymm19, ymm18, Operand(r12, r13, times_2, 128)));
+  Label xmm_label, ymm_label;
+  t.assm_.bind(&xmm_label);
+  COMPARE_INSTR("vmulph xmm3,xmm2,[rip+0xfffffff6]",
+                vmulph(xmm3, xmm2, Operand(&xmm_label)));
+  t.assm_.bind(&ymm_label);
+  COMPARE_INSTR("vmulph ymm3,ymm2,[rip+0xfffffff6]",
+                vmulph(ymm3, ymm2, Operand(&ymm_label)));
+}
+
+TEST_F(DisasmX64Test, DisasmX64CheckOutputAVX10Vdivph) {
+  DisassemblerTester tester;
+  CpuFeatureScope fscope(&tester.assm_, AVX10_1,
+                         CpuFeatureScope::kDontCheckSupported);
+  auto compare = [&](const char* expected, auto dst, auto lhs, auto rhs) {
+    tester.prev_offset = tester.pc_offset();
+    tester.assm_.vdivph(dst, lhs, rhs);
+    std::string actual = tester.InstructionDecode();
+    CHECK_EQ(expected, actual.substr(kHexOffset));
+  };
+
+  compare("vdivph xmm3,xmm2,xmm1", xmm3, xmm2, xmm1);
+  compare("vdivph ymm3,ymm2,ymm1", ymm3, ymm2, ymm1);
+  compare("vdivph xmm19,xmm18,xmm17", xmm19, xmm18, xmm17);
+  compare("vdivph ymm31,ymm30,ymm29", ymm31, ymm30, ymm29);
+  compare("vdivph xmm3,xmm3,xmm1", xmm3, xmm3, xmm1);
+  compare("vdivph xmm3,xmm2,xmm3", xmm3, xmm2, xmm3);
+  compare("vdivph xmm3,xmm3,xmm3", xmm3, xmm3, xmm3);
+  compare("vdivph ymm3,ymm3,ymm1", ymm3, ymm3, ymm1);
+  compare("vdivph ymm3,ymm2,ymm3", ymm3, ymm2, ymm3);
+  compare("vdivph ymm3,ymm3,ymm3", ymm3, ymm3, ymm3);
+  compare("vdivph xmm3,xmm2,[rbx+0x7f0]", xmm3, xmm2, Operand(rbx, 2032));
+  compare("vdivph ymm3,ymm2,[rbx+0xfe0]", ymm3, ymm2, Operand(rbx, 4064));
+  compare("vdivph xmm3,xmm2,[rbx-0x800]", xmm3, xmm2, Operand(rbx, -2048));
+  compare("vdivph ymm3,ymm2,[rbx-0x1000]", ymm3, ymm2, Operand(rbx, -4096));
+  compare("vdivph xmm3,xmm2,[rbx+0x14]", xmm3, xmm2, Operand(rbx, 20));
+  compare("vdivph ymm3,ymm2,[rbx+0x24]", ymm3, ymm2, Operand(rbx, 36));
+  compare("vdivph xmm3,xmm2,[rbx+0x800]", xmm3, xmm2, Operand(rbx, 2048));
+  compare("vdivph ymm3,ymm2,[rbx+0x1000]", ymm3, ymm2, Operand(rbx, 4096));
+  compare("vdivph xmm19,xmm18,[r12+r13*2+0x40]", xmm19, xmm18,
+          Operand(r12, r13, times_2, 64));
+  compare("vdivph ymm19,ymm18,[r12+r13*2+0x80]", ymm19, ymm18,
+          Operand(r12, r13, times_2, 128));
+  Label xmm_label, ymm_label;
+  tester.assm_.bind(&xmm_label);
+  compare("vdivph xmm3,xmm2,[rip+0xfffffff6]", xmm3, xmm2, Operand(&xmm_label));
+  tester.assm_.bind(&ymm_label);
+  compare("vdivph ymm3,ymm2,[rip+0xfffffff6]", ymm3, ymm2, Operand(&ymm_label));
+}
+
+TEST_F(DisasmX64Test, DisasmX64CheckOutputAVX10Vsqrtph) {
+  DisassemblerTester tester;
+  CpuFeatureScope fscope(&tester.assm_, AVX10_1,
+                         CpuFeatureScope::kDontCheckSupported);
+  auto compare = [&](const char* expected, auto dst, auto src) {
+    tester.prev_offset = tester.pc_offset();
+    tester.assm_.vsqrtph(dst, src);
+    std::string actual = tester.InstructionDecode();
+    CHECK_EQ(expected, actual.substr(kHexOffset));
+  };
+
+  compare("vsqrtph xmm3,xmm1", xmm3, xmm1);
+  compare("vsqrtph ymm3,ymm1", ymm3, ymm1);
+  compare("vsqrtph xmm19,xmm17", xmm19, xmm17);
+  compare("vsqrtph ymm31,ymm29", ymm31, ymm29);
+  compare("vsqrtph xmm3,xmm3", xmm3, xmm3);
+  compare("vsqrtph ymm3,ymm3", ymm3, ymm3);
+  compare("vsqrtph xmm3,[rbx+0x7f0]", xmm3, Operand(rbx, 2032));
+  compare("vsqrtph ymm3,[rbx+0xfe0]", ymm3, Operand(rbx, 4064));
+  compare("vsqrtph xmm3,[rbx-0x800]", xmm3, Operand(rbx, -2048));
+  compare("vsqrtph ymm3,[rbx-0x1000]", ymm3, Operand(rbx, -4096));
+  compare("vsqrtph xmm3,[rbx+0x14]", xmm3, Operand(rbx, 20));
+  compare("vsqrtph ymm3,[rbx+0x24]", ymm3, Operand(rbx, 36));
+  compare("vsqrtph xmm3,[rbx+0x800]", xmm3, Operand(rbx, 2048));
+  compare("vsqrtph ymm3,[rbx+0x1000]", ymm3, Operand(rbx, 4096));
+  compare("vsqrtph xmm19,[r12+r13*2+0x40]", xmm19,
+          Operand(r12, r13, times_2, 64));
+  compare("vsqrtph ymm19,[r12+r13*2+0x80]", ymm19,
+          Operand(r12, r13, times_2, 128));
+  Label xmm_label, ymm_label;
+  tester.assm_.bind(&xmm_label);
+  compare("vsqrtph xmm3,[rip+0xfffffff6]", xmm3, Operand(&xmm_label));
+  tester.assm_.bind(&ymm_label);
+  compare("vsqrtph ymm3,[rip+0xfffffff6]", ymm3, Operand(&ymm_label));
+}
+
+TEST_F(DisasmX64Test, DisasmX64CheckOutputAVX10Vrndscaleph) {
+  for (RoundingMode mode :
+       {kRoundToNearest, kRoundDown, kRoundUp, kRoundToZero}) {
+    DisassemblerTester tester;
+    CpuFeatureScope fscope(&tester.assm_, AVX10_1,
+                           CpuFeatureScope::kDontCheckSupported);
+    auto compare = [&](const char* operands, auto dst, auto src) {
+      tester.prev_offset = tester.pc_offset();
+      tester.assm_.vrndscaleph(dst, src, mode);
+      std::string actual = tester.InstructionDecode();
+      std::string expected = std::string("vrndscaleph ") + operands + ",0x";
+      expected += "89ab"[mode];
+      CHECK_EQ(expected, actual.substr(kHexOffset));
+    };
+
+    compare("xmm3,xmm1", xmm3, xmm1);
+    compare("ymm3,ymm1", ymm3, ymm1);
+    compare("xmm19,xmm17", xmm19, xmm17);
+    compare("ymm31,ymm29", ymm31, ymm29);
+    compare("xmm3,xmm3", xmm3, xmm3);
+    compare("ymm3,ymm3", ymm3, ymm3);
+  }
+}
+
 TEST_F(DisasmX64Test, DisasmX64CheckOutputAVX10FmaPh) {
   DisassemblerTester t;
   std::string actual;
@@ -2138,10 +2337,25 @@ TEST_F(DisasmX64Test, DisasmX64CheckOutputAVX10) {
   COMPARE_INSTR("vpternlogq ymm19,ymm18,ymm17,0xca",
                 vpternlogq(ymm19, ymm18, ymm17, 0xca));
   COMPARE_INSTR("vpternlogd xmm3{k1},xmm2,xmm1,0x33",
-                vpternlogd(xmm3, xmm2, xmm1, 0x33, Assembler::k1));
+                vpternlogd(xmm3, xmm2, xmm1, 0x33, KRegister::k1));
   COMPARE_INSTR(
       "vpternlogd xmm3{k1}{z},xmm2,xmm1,0x33",
-      vpternlogd(xmm3, xmm2, xmm1, 0x33, Assembler::k1, Assembler::kZeroing));
+      vpternlogd(xmm3, xmm2, xmm1, 0x33, KRegister::k1, Assembler::kZeroing));
+
+  // vcmpph: opmask destination, high registers, reg-mem, and an imm8 >= 16
+  // that has no pseudo-op name.
+  COMPARE_INSTR("vcmpph k1,xmm2,xmm1,(eq)",
+                vcmpph(KRegister::k1, xmm2, xmm1, 0x00));
+  COMPARE_INSTR("vcmpph k7,ymm18,ymm17,(le)",
+                vcmpph(KRegister::k7, ymm18, ymm17, 0x02));
+  COMPARE_INSTR("vcmpph k1,xmm2,[rbx+0x40],(lt)",
+                vcmpph(KRegister::k1, xmm2, Operand(rbx, 64), 0x01));
+  COMPARE_INSTR("vcmpph k1,xmm2,xmm1,0x1d",
+                vcmpph(KRegister::k1, xmm2, xmm1, 0x1d));
+
+  // vpmovm2w: low and high destination registers.
+  COMPARE_INSTR("vpmovm2w xmm2,k1", vpmovm2w(xmm2, KRegister::k1));
+  COMPARE_INSTR("vpmovm2w ymm18,k7", vpmovm2w(ymm18, KRegister::k7));
 }
 #endif  // V8_ENABLE_AVX10_1
 

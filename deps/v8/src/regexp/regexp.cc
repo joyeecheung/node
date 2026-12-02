@@ -5,8 +5,8 @@
 #include "src/regexp/regexp.h"
 
 #include "src/base/strings.h"
+#include "src/base/synchronization-point-support.h"
 #include "src/codegen/compilation-cache.h"
-#include "src/common/synchronization-point-support.h"
 #include "src/diagnostics/code-tracer.h"
 #include "src/execution/interrupts-scope.h"
 #include "src/handles/global-handles-inl.h"
@@ -473,9 +473,9 @@ MaybeDirectHandle<Object> RegExp::Compile(Isolate* isolate,
   if (!has_been_compiled) {
     const bool can_be_zero_length = parse_result.tree->min_match() == 0;
     using Bits = IrRegExpData::Bits;
-    const uint32_t bit_field =
-        Bits::CanBeZeroLengthBit::encode(can_be_zero_length) |
-        Bits::IsLinearExecutableBit::encode(is_linear_executable);
+    const auto bit_field = Bits()
+                               .with_can_be_zero_length(can_be_zero_length)
+                               .with_is_linear_executable(is_linear_executable);
     regexp::RegExpImpl::IrregexpInitialize(
         isolate, re, original_source, escaped_source, flags,
         parse_result.capture_count, backtrack_limit, bit_field,
@@ -556,11 +556,10 @@ std::optional<int> RegExp::Exec(Isolate* isolate,
 
 // static
 MaybeDirectHandle<Object> RegExp::Exec_Single(
-    Isolate* isolate, DirectHandle<JSRegExp> regexp,
+    Isolate* isolate, DirectHandle<RegExpData> data,
     DirectHandle<String> subject, int index,
     DirectHandle<RegExpMatchInfo> last_match_info) {
   regexp::StackScope stack_scope(isolate);
-  DirectHandle<RegExpData> data(regexp->data(isolate), isolate);
   int capture_count = data->capture_count();
   int result_offsets_vector_length =
       JSRegExp::RegistersForCaptureCount(capture_count);
@@ -1403,20 +1402,24 @@ bool RegExpImpl::Compile(Isolate* isolate, Zone* zone, CompileData* data,
                           RegExp::kMaxOptimizedPatternLength);
   }
 
-  // Sample some characters from the middle of the string.
-  static const int kSampleSize = 128;
-
-  sample_subject = String::Flatten(isolate, sample_subject);
-  uint32_t start, end;
-  if (sample_subject->length() > kSampleSize) {
-    start = (sample_subject->length() - kSampleSize) / 2;
-    end = start + kSampleSize;
+  if (v8_flags.regexp_static_frequencies) {
+    compiler.frequency_collator()->UseStaticFrequencies();
   } else {
-    start = 0;
-    end = sample_subject->length();
-  }
-  for (uint32_t i = start; i < end; i++) {
-    compiler.frequency_collator()->CountCharacter(sample_subject->Get(i));
+    // Sample some characters from the middle of the string.
+    static const int kSampleSize = 128;
+
+    sample_subject = String::Flatten(isolate, sample_subject);
+    uint32_t start, end;
+    if (sample_subject->length() > kSampleSize) {
+      start = (sample_subject->length() - kSampleSize) / 2;
+      end = start + kSampleSize;
+    } else {
+      start = 0;
+      end = sample_subject->length();
+    }
+    for (uint32_t i = start; i < end; i++) {
+      compiler.frequency_collator()->CountCharacter(sample_subject->Get(i));
+    }
   }
 
   data->node = compiler.PreprocessRegExp(data, is_one_byte);
@@ -1508,7 +1511,7 @@ bool RegExpImpl::Compile(Isolate* isolate, Zone* zone, CompileData* data,
       auto bytecode = CheckedCast<TrustedByteArray>(result.code);
       std::unique_ptr<char[]> pattern_cstring =
           re_data->escaped_source()->ToCString();
-      RegExpBytecodeDisassemble(bytecode->begin(), bytecode->ulength().value(),
+      RegExpBytecodeDisassemble(bytecode->begin(), bytecode->length().value(),
                                 pattern_cstring.get());
     }
 #endif
@@ -1795,7 +1798,7 @@ void ResultsCache::Enter(Isolate* isolate, DirectHandle<String> key_string,
   }
   // If the array is a reasonably short list of substrings, convert it into a
   // list of internalized strings.
-  uint32_t value_array_len = value_array->ulength().value();
+  const uint32_t value_array_len = value_array->length().value();
   if (type == STRING_SPLIT_SUBSTRINGS && value_array_len < 100) {
     for (uint32_t i = 0; i < value_array_len; i++) {
       DirectHandle<String> str(Cast<String>(value_array->get(i)), isolate);
@@ -1853,7 +1856,7 @@ void ResultsCache_MatchGlobalAtom::TryInsert(Isolate* isolate,
   DCHECK(Smi::IsValid(last_match_index));
   if (!IsSlicedString(subject)) return;
   Tagged<FixedArray> cache = isolate->heap()->regexp_match_global_atom_cache();
-  DCHECK_EQ(cache->ulength().value(), kSize);
+  DCHECK_EQ(cache->length().value(), kSize);
   cache->set(kSubjectIndex, subject);
   cache->set(kPatternIndex, pattern);
   cache->set(kNumberOfMatchesIndex, Smi::FromUInt(number_of_matches));
@@ -1861,20 +1864,19 @@ void ResultsCache_MatchGlobalAtom::TryInsert(Isolate* isolate,
 }
 
 // static
-bool ResultsCache_MatchGlobalAtom::TryGet(Isolate* isolate,
-                                          Tagged<String> subject,
-                                          Tagged<String> pattern,
-                                          uint32_t* number_of_matches_out,
-                                          int* last_match_index_out) {
+bool ResultsCache_MatchGlobalAtom::TryGet(
+    Isolate* isolate, Tagged<String> subject, Tagged<String> pattern,
+    uint32_t* number_of_matches_out, int* last_match_index_out,
+    Tagged<SlicedString>* cached_subject_out) {
   DisallowGarbageCollection no_gc;
   Tagged<FixedArray> cache = isolate->heap()->regexp_match_global_atom_cache();
-  DCHECK_EQ(cache->ulength().value(), kSize);
+  DCHECK_EQ(cache->length().value(), kSize);
 
   if (!IsSlicedString(subject)) return false;
   if (pattern != cache->get(kPatternIndex)) return false;
 
-  // Here we are looking for a subject slice that 1. starts at the same point
-  // and 2. is of equal length or longer than the cached subject slice.
+  // Here we are looking for a subject slice that starts at the same point as
+  // the cached subject slice.
   Tagged<SlicedString> sliced_subject = Cast<SlicedString>(subject);
   Tagged<Object> cached_subject_object = cache->get(kSubjectIndex);
   if (!Is<SlicedString>(cached_subject_object)) {
@@ -1886,8 +1888,8 @@ bool ResultsCache_MatchGlobalAtom::TryGet(Isolate* isolate,
   auto cached_subject = Cast<SlicedString>(cached_subject_object);
   if (cached_subject->parent() != sliced_subject->parent()) return false;
   if (cached_subject->offset() != sliced_subject->offset()) return false;
-  if (cached_subject->length() > sliced_subject->length()) return false;
 
+  *cached_subject_out = cached_subject;
   *number_of_matches_out = Smi::ToUInt(cache->get(kNumberOfMatchesIndex));
   *last_match_index_out = Smi::ToInt(cache->get(kLastMatchIndexIndex));
   return true;

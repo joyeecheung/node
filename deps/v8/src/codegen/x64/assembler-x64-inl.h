@@ -170,6 +170,48 @@ void Assembler::emit_rex2_32(Operand op, Rex2MapID m) {
   emit_rex2_prefix(rax, op, m, kRex2W0);
 }
 
+void Assembler::emit_rex2_or_optional_rex_8(Register byte_reg, Rex2MapID m) {
+  if (!byte_reg.is_byte_register()) {
+    // Register is not one of al, bl, cl, dl.  Its encoding needs REX.
+    emit_rex2_or_rex_32(byte_reg, m);
+  } else {
+    // The only operand is one of al, bl, cl, dl: no REX/REX2 prefix is needed.
+    emit_legacy_map_escape(m);
+  }
+}
+
+void Assembler::emit_rex2_or_optional_rex_8(Register byte_reg, Operand op,
+                                            Rex2MapID m) {
+  if (!byte_reg.is_byte_register()) {
+    // Register is not one of al, bl, cl, dl.  Its encoding needs REX.
+    emit_rex2_or_rex_32(byte_reg, op, m);
+  } else {
+    emit_optional_rex2_or_rex_32(byte_reg, op, m);
+  }
+}
+
+void Assembler::emit_rex2_or_optional_rex_8(Register byte_reg,
+                                            Register byte_rm_reg, Rex2MapID m) {
+  if (!byte_reg.is_byte_register() || !byte_rm_reg.is_byte_register()) {
+    // Register is not one of al, bl, cl, dl.  Its encoding needs REX.
+    emit_rex2_or_rex_32(byte_reg, byte_rm_reg, m);
+  } else {
+    // Both operands are one of al, bl, cl, dl: no REX/REX2 prefix is needed.
+    emit_legacy_map_escape(m);
+  }
+}
+
+void Assembler::emit_rex2_or_optional_rex_8_rm(Register reg,
+                                               Register byte_rm_reg,
+                                               Rex2MapID m) {
+  if (!byte_rm_reg.is_byte_register()) {
+    // Register is not one of al, bl, cl, dl.  Its encoding needs REX.
+    emit_rex2_or_rex_32(reg, byte_rm_reg, m);
+  } else {
+    emit_optional_rex2_or_rex_32(reg, byte_rm_reg, m);
+  }
+}
+
 // Legacy extended evex
 void Assembler::emit_legacy_extended_evex_prefix(Register dst, Register src1,
                                                  Register src2, SIMDPrefix pp,
@@ -344,15 +386,17 @@ void Assembler::emit_evex_byte2(VexW w, XMMRegister v, Operand rm,
 }
 
 // TODO(fanchen): support b(broadcast).
-void Assembler::emit_evex_byte3(VectorLength l, XMMRegister v, OpMask aaa,
+void Assembler::emit_evex_byte3(VectorLength l, XMMRegister v, KRegister aaa,
                                 MaskingType z) {
+  // Zeroing-masking with k0 (no mask) is an invalid encoding and raises #UD.
+  DCHECK_IMPLIES(z == kZeroing, aaa != KRegister::k0);
   uint8_t v1 = v.bit4() ? 0 : 0x8;
-  emit(z | (l << 3) | v1 | aaa);
+  emit(z | (l << 3) | v1 | aaa.code());
 }
 
 void Assembler::emit_evex_prefix(XMMRegister reg, XMMRegister vreg,
                                  XMMRegister rm, VectorLength l, SIMDPrefix pp,
-                                 LeadingOpcode mm, VexW w, OpMask aaa,
+                                 LeadingOpcode mm, VexW w, KRegister aaa,
                                  MaskingType z) {
   emit_evex_byte0();
   emit_evex_byte1(reg, rm, mm);
@@ -362,7 +406,7 @@ void Assembler::emit_evex_prefix(XMMRegister reg, XMMRegister vreg,
 
 void Assembler::emit_evex_prefix(XMMRegister reg, XMMRegister vreg, Operand rm,
                                  VectorLength l, SIMDPrefix pp,
-                                 LeadingOpcode mm, VexW w, OpMask aaa,
+                                 LeadingOpcode mm, VexW w, KRegister aaa,
                                  MaskingType z) {
   emit_evex_byte0();
   emit_evex_byte1(reg, rm, mm);

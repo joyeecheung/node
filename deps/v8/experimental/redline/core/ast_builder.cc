@@ -53,6 +53,12 @@ RegExpLiteral* RegExp(Tree* t, std::string_view pattern,
   return r;
 }
 
+WasmBytesLiteral* WasmBytes(Tree* t, std::vector<uint8_t> bytes) {
+  WasmBytesLiteral* w = t->New<WasmBytesLiteral>();
+  w->bytes = std::move(bytes);
+  return w;
+}
+
 ThisExpression* This(Tree* t) { return t->New<ThisExpression>(); }
 
 MetaProperty* NewTarget(Tree* t) {
@@ -119,6 +125,19 @@ SpreadElement* Spread(Tree* t, Expression* argument) {
   SpreadElement* s = t->New<SpreadElement>();
   s->argument = argument;
   return s;
+}
+
+RestElement* Rest(Tree* t, Expression* argument) {
+  RestElement* r = t->New<RestElement>();
+  r->argument = argument;
+  return r;
+}
+
+AssignmentPattern* WithDefault(Tree* t, Expression* left, Expression* right) {
+  AssignmentPattern* p = t->New<AssignmentPattern>();
+  p->left = left;
+  p->right = right;
+  return p;
 }
 
 UnaryExpression* Unary(Tree* t, UnaryOp op, Expression* argument) {
