@@ -857,6 +857,14 @@ parser.add_argument('--enable-v8debughelper',
     help='Build V8\'s debug helper as a shared library, loadable by a debugger '
          'extension.')
 
+parser.add_argument('--embed-v8-debug-helper',
+    action='store_true',
+    dest='embed_v8debughelper',
+    default=None,
+    help='Embed the V8 gdb plugin and its debug helper library in the node '
+         'binary as ELF sections, so that gdb loads them automatically. '
+         'Implies --enable-v8debughelper. Linux only.')
+
 parser.add_argument('--enable-trace-maps',
     action='store_true',
     dest='trace_maps',
@@ -2343,7 +2351,12 @@ def configure_v8(o, configs):
   o['variables']['force_dynamic_crt'] = 1 if options.shared else 0
   o['variables']['node_enable_d8'] = b(options.enable_d8)
   o['variables']['node_enable_v8windbg'] = b(options.enable_v8windbg)
+  if options.embed_v8debughelper:
+    if flavor != 'linux':
+      raise Exception('--embed-v8-debug-helper is only supported on Linux.')
+    options.enable_v8debughelper = True
   o['variables']['node_enable_v8debughelper'] = b(options.enable_v8debughelper)
+  o['variables']['node_embed_v8debughelper'] = b(options.embed_v8debughelper)
   if options.enable_d8:
     o['variables']['test_isolation_mode'] = 'noop'  # Needed by d8.gyp.
   if options.without_bundled_v8:

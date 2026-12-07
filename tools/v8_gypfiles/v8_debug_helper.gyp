@@ -93,6 +93,61 @@
       ],
     },  # v8_debug_helper
     {
+      # Generates an assembly file that embeds the gdb plugin and the debug
+      # helper library in the node binary as ELF sections that are not
+      # loaded at run time. GDB runs the bootstrap script from the
+      # .debug_gdb_scripts section when it loads the binary. The library and
+      # the plugin files are inputs so that the object is rebuilt when they
+      # change, because the assembler's .incbin directive is not visible to
+      # the build system.
+      'target_name': 'v8_debug_helper_section',
+      'type': 'none',
+      'hard_dependency': 1,
+      'dependencies': [
+        'v8_debug_helper',
+      ],
+      'variables': {
+        'plugins_dir': '<(V8_ROOT)/tools/debug_helper/plugins',
+        'bootstrap': '../../tools/v8_debug_helper_gdb_bootstrap.py',
+        'debug_helper_lib': '<(SHARED_LIB_DIR)/<(SHARED_LIB_PREFIX)v8_debug_helper<(SHARED_LIB_SUFFIX)',
+      },
+      'actions': [
+        {
+          'action_name': 'gen_v8_debug_helper_section',
+          'inputs': [
+            '../../tools/gen_v8_debug_helper_section.py',
+            '<(bootstrap)',
+            '<(debug_helper_lib)',
+            '<(plugins_dir)/gdb_plugin.py',
+            '<(plugins_dir)/v8dbg/__init__.py',
+            '<(plugins_dir)/v8dbg/commands.py',
+            '<(plugins_dir)/v8dbg/format.py',
+            '<(plugins_dir)/v8dbg/hints.py',
+            '<(plugins_dir)/v8dbg/inspect.py',
+            '<(plugins_dir)/v8dbg/models.py',
+            '<(plugins_dir)/v8dbg/shared_bridge.py',
+          ],
+          'outputs': [
+            '<(SHARED_INTERMEDIATE_DIR)/v8_debug_helper_section.S',
+            '<(SHARED_INTERMEDIATE_DIR)/v8_debug_helper_plugin.zip',
+          ],
+          'action': [
+            '<(python)',
+            '../../tools/gen_v8_debug_helper_section.py',
+            '<(plugins_dir)',
+            '<(bootstrap)',
+            '<(debug_helper_lib)',
+            '<@(_outputs)',
+          ],
+        },
+      ],
+      'direct_dependent_settings': {
+        'sources': [
+          '<(SHARED_INTERMEDIATE_DIR)/v8_debug_helper_section.S',
+        ],
+      },
+    },  # v8_debug_helper_section
+    {
       'target_name': 'gen_heap_constants',
       'type': 'none',
       'hard_dependency': 1,

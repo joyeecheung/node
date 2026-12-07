@@ -656,6 +656,14 @@
       'msvs_disabled_warnings!': [4244],
 
       'conditions': [
+        # The generated assembly source has to be linked into the executable
+        # directly. Nothing references its sections, so the linker would
+        # drop the object if it came from a static library.
+        [ 'node_embed_v8debughelper=="true" and OS=="linux"', {
+          'dependencies': [
+            'tools/v8_gypfiles/v8_debug_helper.gyp:v8_debug_helper_section',
+          ],
+        }],
         [ 'node_shared_hdr_histogram=="false"', {
           'dependencies': [
             'deps/histogram/histogram.gyp:histogram',
