@@ -19,6 +19,7 @@
 
     'node_shared%': 'false',
     'node_enable_v8debughelper%': 'false',
+    'node_embed_v8debughelper%': 'false',
     'node_enable_experimentals%': 'false',
     'force_dynamic_crt%': 0,
     'node_use_v8_platform%': 'true',
