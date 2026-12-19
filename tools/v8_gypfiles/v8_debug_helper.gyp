@@ -132,6 +132,64 @@
       ],
     },  # v8_debug_helper_headers
     {
+      # Generates an assembly file embedding the gdb plugin and debug helper
+      # library as ELF sections. List all embedded files as inputs so changes
+      # trigger a rebuild, since the build system does not track .incbin.
+      'target_name': 'v8_debug_helper_section',
+      'type': 'none',
+      # The library is only read by the action. Stop gyp from passing it on
+      # to node as a link input.
+      'dependencies_traverse': 0,
+      'hard_dependency': 1,
+      'dependencies': [
+        'v8_debug_helper',
+      ],
+      'variables': {
+        'plugins_dir': '<(V8_ROOT)/tools/debug_helper/plugins',
+        'gdbinit': '<(V8_ROOT)/tools/gdbinit',
+        'bootstrap': '../../tools/v8_debug_helper_gdb_bootstrap.py',
+        'debug_helper_lib': '<(SHARED_LIB_DIR)/<(SHARED_LIB_PREFIX)v8_debug_helper<(SHARED_LIB_SUFFIX)',
+      },
+      'actions': [
+        {
+          'action_name': 'gen_v8_debug_helper_section',
+          'inputs': [
+            '../../tools/gen_v8_debug_helper_section.py',
+            '<(bootstrap)',
+            '<(debug_helper_lib)',
+            '<(gdbinit)',
+            '<(V8_ROOT)/tools/turboshaft_type_formatter.py',
+            '<(plugins_dir)/gdb_plugin.py',
+            '<(plugins_dir)/v8dbg/__init__.py',
+            '<(plugins_dir)/v8dbg/commands.py',
+            '<(plugins_dir)/v8dbg/format.py',
+            '<(plugins_dir)/v8dbg/hints.py',
+            '<(plugins_dir)/v8dbg/inspect.py',
+            '<(plugins_dir)/v8dbg/models.py',
+            '<(plugins_dir)/v8dbg/shared_bridge.py',
+          ],
+          'outputs': [
+            '<(SHARED_INTERMEDIATE_DIR)/v8_debug_helper_section.S',
+            '<(SHARED_INTERMEDIATE_DIR)/v8_debug_helper_plugin.zip',
+          ],
+          'action': [
+            '<(python)',
+            '../../tools/gen_v8_debug_helper_section.py',
+            '<(plugins_dir)',
+            '<(gdbinit)',
+            '<(bootstrap)',
+            '<(debug_helper_lib)',
+            '<@(_outputs)',
+          ],
+        },
+      ],
+      'direct_dependent_settings': {
+        'sources': [
+          '<(SHARED_INTERMEDIATE_DIR)/v8_debug_helper_section.S',
+        ],
+      },
+    },  # v8_debug_helper_section
+    {
       'target_name': 'gen_heap_constants',
       'type': 'none',
       'hard_dependency': 1,
